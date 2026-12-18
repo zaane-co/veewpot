@@ -57,3 +57,29 @@ ipcRenderer.on('bp-click-at', (_e, { selector }) => {
     replaying = false
   }
 })
+
+// Typing sync: mirror field values across devices
+let typing = false
+document.addEventListener('input', (e) => {
+  if (typing || !e.isTrusted) return
+  const t = e.target
+  if (!(t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || t instanceof HTMLSelectElement)) return
+  const value = t instanceof HTMLInputElement && (t.type === 'checkbox' || t.type === 'radio') ? t.checked : t.value
+  ipcRenderer.sendToHost('bp-input', { selector: cssPath(t), value })
+}, true)
+
+ipcRenderer.on('bp-input-set', (_e, { selector, value }) => {
+  const el = document.querySelector(selector)
+  if (!el) return
+  typing = true
+  try {
+    if (typeof value === 'boolean') el.checked = value
+    else {
+      const proto = Object.getPrototypeOf(el)
+      const setter = Object.getOwnPropertyDescriptor(proto, 'value')?.set
+      setter ? setter.call(el, value) : (el.value = value) // works with React-controlled inputs
+    }
+    el.dispatchEvent(new Event('input', { bubbles: true }))
+    el.dispatchEvent(new Event('change', { bubbles: true }))
+  } finally { typing = false }
+})

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowLeft, ArrowRight, MonitorSmartphone, MousePointerClick, Plus, RefreshCw, ScrollText, ZoomIn, ZoomOut } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Lock, LockOpen, MonitorSmartphone, Plus, RefreshCw, ZoomIn, ZoomOut } from 'lucide-react'
 import DeviceFrame from './DeviceFrame'
 import { DEFAULT_ENABLED, PRESETS, type Device } from './devices'
 
@@ -26,8 +26,7 @@ export default function App() {
   const [enabled, setEnabled] = useStored<string[]>('bp.enabled', DEFAULT_ENABLED)
   const [custom, setCustom] = useStored<Device[]>('bp.custom', [])
   const [rotated, setRotated] = useStored<Record<string, boolean>>('bp.rotated', {})
-  const [syncScroll, setSyncScroll] = useStored('bp.syncScroll', true)
-  const [syncClick, setSyncClick] = useStored('bp.syncClick', false)
+  const [linked, setLinked] = useStored('bp.linked', true)
   const [picker, setPicker] = useState(false)
   const [toast, setToast] = useState<{ msg: string; file?: string } | null>(null)
   const views = useRef(new Map<string, WebviewTag>())
@@ -51,11 +50,14 @@ export default function App() {
 
   const onMessage = (from: string, channel: string, data: any) => {
     const relay = (ch: string) => views.current.forEach((v, id) => id !== from && v.send(ch, data))
-    if (channel === 'bp-scroll' && syncScroll) relay('bp-scroll-to')
-    if (channel === 'bp-click' && syncClick) relay('bp-click-at')
+    if (!linked) return
+    if (channel === 'bp-scroll') relay('bp-scroll-to')
+    if (channel === 'bp-click') relay('bp-click-at')
+    if (channel === 'bp-input') relay('bp-input-set')
   }
 
   const onNavigate = (from: string, to: string) => {
+    if (!linked) return
     if (to === current.current) return
     navigateAll(to, from)
   }
@@ -96,8 +98,14 @@ export default function App() {
           <span className="zoom-label">{Math.round(zoom * 100)}%</span>
           <button title="Zoom in" onClick={() => setZoom((z) => Math.min(1.5, +(z + 0.1).toFixed(2)))}><ZoomIn size={16} /></button>
         </div>
-        <button className={syncScroll ? 'on' : ''} title="Sync scrolling" onClick={() => setSyncScroll(!syncScroll)}><ScrollText size={16} /></button>
-        <button className={syncClick ? 'on' : ''} title="Sync clicks" onClick={() => setSyncClick(!syncClick)}><MousePointerClick size={16} /></button>
+        <button
+          className={linked ? 'on' : ''}
+          title={linked ? 'Locked: all devices scroll, click, type and navigate together' : 'Unlocked: each device is independent'}
+          onClick={() => setLinked(!linked)}
+        >
+          {linked ? <Lock size={16} /> : <LockOpen size={16} />}
+          <span>{linked ? 'Locked' : 'Unlocked'}</span>
+        </button>
         <div className="picker-wrap">
           <button className={picker ? 'on' : ''} title="Devices" onClick={() => setPicker(!picker)}><MonitorSmartphone size={16} /><span>{shown.length}</span></button>
           {picker && (
