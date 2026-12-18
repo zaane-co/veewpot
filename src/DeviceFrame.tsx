@@ -89,6 +89,7 @@ interface Props {
   overflow?: Overflow | null
   ownOrigin?: string
   frameMode?: 'off' | 'browser' | 'home'
+  colorScheme?: 'light' | 'dark' | null
   onSetUrl: (input: string) => void
   onDuplicate?: () => void
   onLock: () => void
@@ -117,6 +118,17 @@ export default function DeviceFrame(p: Props) {
   const frame = p.frameMode && p.frameMode !== 'off' ? frameFor(p.device, p.rotated) : null
   const home = p.frameMode === 'home' && !!frame && frame.kind in INSETS
   const insetKind = home && frame ? (frame.kind as InsetKind) : null
+
+  // Preview the site in light or dark mode (prefers-color-scheme)
+  const scheme = p.colorScheme ?? null
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const apply = () => { try { window.breakpoint.setColorScheme(el.getWebContentsId(), scheme) } catch {} }
+    apply()
+    el.addEventListener('dom-ready', apply)
+    return () => el.removeEventListener('dom-ready', apply)
+  }, [scheme])
 
   // Tell the page about the notch / home bar, so env(safe-area-inset-*) works like on a real phone
   useEffect(() => {

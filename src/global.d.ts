@@ -27,6 +27,8 @@ declare global {
       openShot: (file: string) => Promise<string>
       copyShot: (file: string) => Promise<void>
       trashShot: (file: string) => Promise<void>
+      setColorScheme: (wcId: number, scheme: 'light' | 'dark' | null) => Promise<boolean>
+      setAppTheme: (theme: 'system' | 'light' | 'dark') => void
       setSafeArea: (wcId: number, insets: { top: number; bottom: number } | null) => Promise<boolean>
       loginBrowsers: () => Promise<{ id: string; name: string }[]>
       loginOpen: (id: string, url: string) => Promise<void>

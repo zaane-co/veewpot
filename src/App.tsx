@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   ArrowLeft, ArrowRight, FolderOpen, Images, Lock, LockOpen, MonitorSmartphone, Plus, RefreshCw,
-  Copy, Folder, Frame, LogIn, ScanSearch, Trash2, Smartphone, X, ZoomIn, ZoomOut,
+  Copy, Folder, Frame, Moon, Sun, LogIn, ScanSearch, Trash2, Smartphone, X, ZoomIn, ZoomOut,
 } from 'lucide-react'
 import DeviceFrame, { type Overflow } from './DeviceFrame'
 import { DEFAULT_ENABLED, PRESETS, type Device } from './devices'
@@ -50,6 +50,9 @@ export default function App() {
   const [rotated, setRotated] = useStored<Record<string, boolean>>('bp.rotated', {})
   const [locked, setLocked] = useStored<Record<string, boolean>>('bp.locked', {})
   const [origins, setOrigins] = useStored<Record<string, string>>('bp.origins', {})
+  const [appTheme, setAppTheme] = useStored<'system' | 'light' | 'dark'>('bp.appTheme', 'system')
+  const [siteScheme, setSiteScheme] = useStored<'auto' | 'light' | 'dark'>('bp.siteScheme', 'auto')
+  const [appearance, setAppearance] = useState(false)
   const [frameMode, setFrameMode] = useStored<'off' | 'browser' | 'home'>('bp.frameMode', 'off')
   const [login, setLogin] = useState<{ browsers: { id: string; name: string }[]; id: string; busy: boolean } | null>(null)
   const [audit, setAudit] = useState<{ running: boolean; results: Record<string, AuditResult> } | null>(null)
@@ -67,6 +70,7 @@ export default function App() {
   const lastNotice = useRef(0)
   const dragDepth = useRef(0)
   const historyUntil = useRef(0)
+  const capturing = useRef(false)
   const canvasRef = useRef<HTMLElement | null>(null)
   // While the pointer is over a device, scrolling belongs to that page, not the grid
   const holdCanvas = useCallback((over: boolean) => { canvasRef.current?.classList.toggle('hold', over) }, [])
@@ -141,6 +145,7 @@ export default function App() {
 
   const onMessage = (from: string, channel: string, data: any) => {
     if (channel === 'bp-overflow') return onOverflow(from, data)
+    if (capturing.current && channel === 'bp-scroll') return // full-page capture scrolls each device on its own
     if (channel === 'bp-audit-result') return setAudit((a) => (a ? { ...a, results: { ...a.results, [from]: data } } : a))
     if (channel === 'bp-source') return openSource(data)
     const to = RELAY[channel]
@@ -183,6 +188,16 @@ export default function App() {
     const t = u && normalize(u)
     if (t) setTimeout(() => navigateAll(t), 50)
   }
+
+  // App theme: system / light / dark
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-color-scheme: light)')
+    const apply = () => { document.documentElement.dataset.theme = appTheme === 'system' ? (mq.matches ? 'light' : 'dark') : appTheme }
+    apply()
+    window.breakpoint.setAppTheme(appTheme)
+    mq.addEventListener('change', apply)
+    return () => mq.removeEventListener('change', apply)
+  }, [appTheme])
 
   const live = useRef({ onHub, onOpen })
   live.current = { onHub, onOpen }
@@ -321,14 +336,22 @@ export default function App() {
 
   const captureAll = async () => {
     setShotMenu(false)
-    showToast({ msg: `Capturing ${shown.length} full pages...` })
     const list = shown.flatMap((d) => {
       const v = views.current.get(d.id)
       return v ? [{ name: d.name, wcId: v.getWebContentsId() }] : []
     })
-    const r = await window.breakpoint.captureAll(list)
-    showToast({ msg: `Saved ${r.count} full-page screenshots`, dir: r.dir })
+    capturing.current = true
+    showToast({ msg: `Capturing ${list.length} full pages, scrolling through each one...` })
+    try {
+      const r = await window.breakpoint.captureAll(list)
+      showToast({ msg: `Saved ${r.count} full-page screenshots`, dir: r.dir })
+    } catch {
+      showToast({ msg: 'Full-page capture failed' })
+    } finally {
+      capturing.current = false
+    }
   }
+
 
   const errMsg = (err: any, fallback: string) =>
     String(err?.message || fallback).replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
@@ -379,6 +402,7 @@ export default function App() {
         zoom={zoom}
         ownOrigin={origins[d.id]}
         frameMode={frameMode}
+        colorScheme={siteScheme === 'auto' ? null : siteScheme}
         onSetUrl={(input) => setDeviceUrl(d.id, input)}
         onDuplicate={POPOUT ? undefined : () => duplicate(d)}
         rotated={rot}
@@ -471,6 +495,31 @@ export default function App() {
           <Frame size={16} />
           {frameMode !== 'off' && <span>{frameMode === 'home' ? 'Home screen' : 'Browser'}</span>}
         </button>
+        <div className="picker-wrap">
+          <button className={appearance ? 'on' : ''} title="Appearance: app theme and light or dark previews" onClick={() => setAppearance(!appearance)}>
+            {siteScheme === 'dark' || (siteScheme === 'auto' && appTheme === 'dark') ? <Moon size={16} /> : <Sun size={16} />}
+          </button>
+          {appearance && (
+            <div className="picker appearance">
+              <p className="seg-label">Preview pages in</p>
+              <div className="seg">
+                {(['auto', 'light', 'dark'] as const).map((v) => (
+                  <button key={v} className={siteScheme === v ? 'on' : ''} onClick={() => setSiteScheme(v)}>
+                    {v === 'auto' ? 'Mac setting' : v === 'light' ? 'Light' : 'Dark'}
+                  </button>
+                ))}
+              </div>
+              <p className="seg-label">Breakpoint theme</p>
+              <div className="seg">
+                {(['system', 'light', 'dark'] as const).map((v) => (
+                  <button key={v} className={appTheme === v ? 'on' : ''} onClick={() => setAppTheme(v)}>
+                    {v === 'system' ? 'Mac setting' : v === 'light' ? 'Light' : 'Dark'}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
         <div className="picker-wrap">
           <button className={login ? 'on' : ''} title="Log in through your browser" onClick={openLogin}><LogIn size={16} /></button>
           {login && (

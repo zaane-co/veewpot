@@ -1,6 +1,6 @@
 const {
   app, BrowserWindow, ipcMain, dialog, shell, nativeImage, clipboard, globalShortcut,
-  Tray, Menu, screen, webContents, session,
+  Tray, Menu, screen, webContents, session, nativeTheme,
 } = require('electron')
 const path = require('path')
 const fs = require('fs')
@@ -11,6 +11,7 @@ const { openSource } = require('./source.cjs')
 const staticServer = require('./static.cjs')
 const phone = require('./phone.cjs')
 const browserLogin = require('./browser-login.cjs')
+const { fullPage: stitchFullPage } = require('./fullpage.cjs')
 
 const DEV_URL = process.env.VITE_DEV_URL
 const APP_DIR = path.join(__dirname, '..')
@@ -153,19 +154,7 @@ function shotsDir() {
 async function fullPage(wcId) {
   const wc = webContents.fromId(wcId)
   if (!wc) throw new Error('device gone')
-  const dbg = wc.debugger
-  const attach = !dbg.isAttached()
-  if (attach) dbg.attach('1.3')
-  try {
-    const { cssContentSize: s } = await dbg.sendCommand('Page.getLayoutMetrics')
-    const r = await dbg.sendCommand('Page.captureScreenshot', {
-      format: 'png', captureBeyondViewport: true,
-      clip: { x: 0, y: 0, width: Math.ceil(s.width), height: Math.min(Math.ceil(s.height), 16000), scale: 1 },
-    })
-    return Buffer.from(r.data, 'base64')
-  } finally {
-    if (attach) dbg.detach()
-  }
+  return stitchFullPage(wc)
 }
 ipcMain.handle('save-screenshot', (_e, { dataUrl, name }) => {
   const img = nativeImage.createFromDataURL(dataUrl)
@@ -251,6 +240,18 @@ ipcMain.handle('set-safe-area', async (_e, { wcId, insets }) => {
     return true
   } catch { return false }
 })
+ipcMain.handle('set-color-scheme', async (_e, { wcId, scheme }) => {
+  const wc = webContents.fromId(wcId)
+  if (!wc) return false
+  const dbg = wc.debugger
+  if (!scheme && !dbg.isAttached()) return true
+  try {
+    if (!dbg.isAttached()) dbg.attach('1.3')
+    await dbg.sendCommand('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme || '' }] })
+    return true
+  } catch { return false }
+})
+ipcMain.on('set-app-theme', (_e, theme) => { nativeTheme.themeSource = theme })
 ipcMain.handle('login-browsers', () => browserLogin.listBrowsers())
 ipcMain.handle('login-open', (_e, { id, url }) => browserLogin.openInBrowser(id, url))
 ipcMain.handle('login-import', (_e, { id, url }) => browserLogin.importCookies(id, url, (c) => bpSession().cookies.set(c)))

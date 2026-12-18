@@ -29,6 +29,8 @@ contextBridge.exposeInMainWorld('breakpoint', {
   openShot: (f) => ipcRenderer.invoke('shots-open', f),
   copyShot: (f) => ipcRenderer.invoke('shots-copy', f),
   trashShot: (f) => ipcRenderer.invoke('shots-trash', f),
+  setColorScheme: (wcId, scheme) => ipcRenderer.invoke('set-color-scheme', { wcId, scheme }),
+  setAppTheme: (theme) => ipcRenderer.send('set-app-theme', theme),
   setSafeArea: (wcId, insets) => ipcRenderer.invoke('set-safe-area', { wcId, insets }),
   loginBrowsers: () => ipcRenderer.invoke('login-browsers'),
   loginOpen: (id, url) => ipcRenderer.invoke('login-open', { id, url }),
