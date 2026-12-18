@@ -19,6 +19,8 @@ interface Props {
 
 export default function DeviceFrame(p: Props) {
   const ref = useRef<WebviewTag | null>(null)
+  const latest = useRef(p)
+  latest.current = p
   const w = p.rotated ? p.device.height : p.device.width
   const h = p.rotated ? p.device.width : p.device.height
 
@@ -26,9 +28,9 @@ export default function DeviceFrame(p: Props) {
     const el = ref.current
     if (!el) return
     p.register(p.device.id, el)
-    const onIpc = (e: any) => p.onMessage(p.device.id, e.channel, e.args[0])
-    const onNav = (e: any) => p.onNavigate(p.device.id, e.url)
-    const onInPage = (e: any) => e.isMainFrame && p.onNavigate(p.device.id, e.url)
+    const onIpc = (e: any) => latest.current.onMessage(p.device.id, e.channel, e.args[0])
+    const onNav = (e: any) => latest.current.onNavigate(p.device.id, e.url)
+    const onInPage = (e: any) => e.isMainFrame && latest.current.onNavigate(p.device.id, e.url)
     el.addEventListener('ipc-message', onIpc)
     el.addEventListener('did-navigate', onNav)
     el.addEventListener('did-navigate-in-page', onInPage)
