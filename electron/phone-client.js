@@ -1,6 +1,47 @@
 (function () {
   if (window.__bp) return
   window.__bp = true
+  var cfg = window.__bpCfg || {}
+
+  // Borrow the desktop's saved sign-ins (localStorage) once per phone session, before the app boots
+  try {
+    if (!sessionStorage.getItem('bp-storage')) {
+      var x = new XMLHttpRequest()
+      x.open('GET', '/__bp_phone/storage', false)
+      x.send()
+      var data = JSON.parse(x.responseText || '{}')
+      for (var k in data) localStorage.setItem(k, data[k])
+      sessionStorage.setItem('bp-storage', '1')
+    }
+  } catch (e) {}
+
+  // Keep runtime-built URLs to this site's domains inside the proxy
+  function sameSite(host) {
+    var h = host.split(':')[0]
+    return h === cfg.site || h.slice(-(cfg.site.length + 1)) === '.' + cfg.site
+  }
+  function rw(u) {
+    var m = /^(https?:)?\/\/([^\/?#]+)(.*)$/i.exec(u)
+    if (!m || !cfg.site || !sameSite(m[2])) return u
+    var proto = (m[1] || cfg.proto).toLowerCase(), host = m[2].toLowerCase()
+    if (host === cfg.host && proto === cfg.proto) return location.origin + (m[3] || '/')
+    return location.origin + '/__bp_h/' + (proto === 'https:' ? 's' : 'p') + '/' + host + (m[3] || '/')
+  }
+  var _fetch = window.fetch
+  window.fetch = function (input, init) {
+    if (typeof input === 'string') input = rw(input)
+    else if (input instanceof URL) input = rw(input.href)
+    else if (input && input.url && rw(input.url) !== input.url) input = new Request(rw(input.url), input)
+    return _fetch.call(this, input, init)
+  }
+  var _open = XMLHttpRequest.prototype.open
+  XMLHttpRequest.prototype.open = function () { arguments[1] = rw(String(arguments[1])); return _open.apply(this, arguments) }
+  var _wopen = window.open
+  window.open = function () { if (arguments[0]) arguments[0] = rw(String(arguments[0])); return _wopen.apply(window, arguments) }
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest && e.target.closest('a[href]')
+    if (a) { var r = rw(a.href); if (r !== a.href) a.href = r }
+  }, true)
   var post = function (channel, data) {
     fetch('/__bp_phone/send', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ channel: channel, data: data }), keepalive: true }).catch(function () {})
   }

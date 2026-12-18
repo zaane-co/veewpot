@@ -1,6 +1,6 @@
 const {
   app, BrowserWindow, ipcMain, dialog, shell, nativeImage, clipboard, globalShortcut,
-  Tray, Menu, screen, webContents,
+  Tray, Menu, screen, webContents, session,
 } = require('electron')
 const path = require('path')
 const fs = require('fs')
@@ -89,6 +89,46 @@ function broadcast(msg, except) {
 }
 ipcMain.on('hub', (e, msg) => { broadcast(msg, e.sender); phone.forward(msg) })
 phone.onMessage((msg) => broadcast(msg))
+
+// The phone shares the desktop session: same cookies, same saved sign-ins
+const bpSession = () => session.fromPartition('persist:breakpoint')
+function parseSetCookie(url, header) {
+  const [pair, ...attrs] = header.split(';')
+  const i = pair.indexOf('=')
+  if (i < 1) return null
+  const c = { url, name: pair.slice(0, i).trim(), value: pair.slice(i + 1).trim() }
+  for (const a of attrs) {
+    const [k, ...v] = a.trim().split('=')
+    const key = k.toLowerCase(), val = v.join('=')
+    if (key === 'path') c.path = val
+    else if (key === 'domain') c.domain = val
+    else if (key === 'secure') c.secure = true
+    else if (key === 'httponly') c.httpOnly = true
+    else if (key === 'max-age') c.expirationDate = Date.now() / 1000 + Number(val)
+    else if (key === 'expires' && c.expirationDate === undefined) { const t = Date.parse(val); if (!isNaN(t)) c.expirationDate = t / 1000 }
+    else if (key === 'samesite') c.sameSite = { lax: 'lax', strict: 'strict', none: 'no_restriction' }[val.toLowerCase()] || 'unspecified'
+  }
+  return c
+}
+phone.configure({
+  getCookies: async (url) => (await bpSession().cookies.get({ url })).map((c) => [c.name, c.value]),
+  setCookie: async (url, header) => {
+    const c = parseSetCookie(url, header)
+    if (!c) return
+    if (c.expirationDate !== undefined && c.expirationDate * 1000 < Date.now()) return bpSession().cookies.remove(url, c.name)
+    return bpSession().cookies.set(c)
+  },
+  getStorage: async (origin) => {
+    for (const wc of webContents.getAllWebContents()) {
+      if (wc.getType() !== 'webview') continue
+      try {
+        if (new URL(wc.getURL()).origin !== origin) continue
+        return await wc.executeJavaScript('JSON.stringify(Object.assign({}, localStorage))')
+      } catch {}
+    }
+    return '{}'
+  },
+})
 
 // ---------- screenshots ----------
 const stamp = () => new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)
