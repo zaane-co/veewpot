@@ -141,8 +141,12 @@ phone.configure({
 // ---------- screenshots ----------
 const stamp = () => new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)
 const safe = (s) => s.replace(/[^a-z0-9-_]+/gi, '_')
+const settingsFile = () => path.join(app.getPath('userData'), 'settings.json')
+const readSettings = () => { try { return JSON.parse(fs.readFileSync(settingsFile(), 'utf8')) } catch { return {} } }
+const writeSettings = (patch) => fs.writeFileSync(settingsFile(), JSON.stringify({ ...readSettings(), ...patch }, null, 2))
 function shotsDir() {
-  const dir = path.join(app.getPath('pictures'), 'Breakpoint')
+  const chosen = readSettings().shotsDir
+  const dir = chosen && fs.existsSync(chosen) ? chosen : path.join(app.getPath('pictures'), 'Breakpoint')
   fs.mkdirSync(dir, { recursive: true })
   return dir
 }
@@ -179,6 +183,41 @@ ipcMain.handle('capture-all', async (_e, list) => {
   }
   return { dir, count }
 })
+// ---------- screenshot folder + tray ----------
+ipcMain.handle('shots-dir', () => shotsDir())
+ipcMain.handle('shots-dir-choose', async (e) => {
+  const r = await dialog.showOpenDialog(BrowserWindow.fromWebContents(e.sender), {
+    title: 'Save screenshots to', defaultPath: shotsDir(), buttonLabel: 'Save here', properties: ['openDirectory', 'createDirectory'],
+  })
+  if (!r.canceled) writeSettings({ shotsDir: r.filePaths[0] })
+  return shotsDir()
+})
+const thumbs = new Map()
+ipcMain.handle('shots-list', async () => {
+  const dir = shotsDir()
+  const files = []
+  const walk = (d, depth) => {
+    for (const ent of fs.readdirSync(d, { withFileTypes: true })) {
+      const f = path.join(d, ent.name)
+      if (ent.isDirectory() && depth < 1) walk(f, depth + 1)
+      else if (/\.png$/i.test(ent.name)) files.push({ file: f, mtime: fs.statSync(f).mtimeMs })
+    }
+  }
+  try { walk(dir, 0) } catch {}
+  files.sort((a, b) => b.mtime - a.mtime)
+  return Promise.all(files.slice(0, 60).map(async ({ file, mtime }) => {
+    const key = file + mtime
+    if (!thumbs.has(key)) {
+      try { thumbs.set(key, (await nativeImage.createThumbnailFromPath(file, { width: 320, height: 320 })).toDataURL()) }
+      catch { thumbs.set(key, nativeImage.createFromPath(file).resize({ width: 320 }).toDataURL()) }
+    }
+    const rel = path.relative(dir, file)
+    return { file, mtime, thumb: thumbs.get(key), name: path.basename(file, '.png'), group: rel.includes(path.sep) ? path.dirname(rel) : '' }
+  }))
+})
+ipcMain.handle('shots-open', (_e, file) => shell.openPath(file))
+ipcMain.handle('shots-copy', (_e, file) => clipboard.writeImage(nativeImage.createFromPath(file)))
+ipcMain.handle('shots-trash', (_e, file) => shell.trashItem(file))
 ipcMain.on('start-drag', (e, file) => {
   e.sender.startDrag({ file, icon: nativeImage.createFromPath(file).resize({ width: 96 }) })
 })

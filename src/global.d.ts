@@ -21,6 +21,12 @@ declare global {
       pending: () => Promise<{ url?: string; devices?: string[] }[]>
       popout: (info: { id: string; name: string; url: string; width: number; height: number }) => void
       setRecents: (list: string[]) => void
+      shotsDir: () => Promise<string>
+      chooseShotsDir: () => Promise<string>
+      listShots: () => Promise<{ file: string; mtime: number; thumb: string; name: string; group: string }[]>
+      openShot: (file: string) => Promise<string>
+      copyShot: (file: string) => Promise<void>
+      trashShot: (file: string) => Promise<void>
       setSafeArea: (wcId: number, insets: { top: number; bottom: number } | null) => Promise<boolean>
       loginBrowsers: () => Promise<{ id: string; name: string }[]>
       loginOpen: (id: string, url: string) => Promise<void>

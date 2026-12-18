@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   ArrowLeft, ArrowRight, FolderOpen, Images, Lock, LockOpen, MonitorSmartphone, Plus, RefreshCw,
-  Frame, LogIn, ScanSearch, Smartphone, X, ZoomIn, ZoomOut,
+  Copy, Folder, Frame, LogIn, ScanSearch, Trash2, Smartphone, X, ZoomIn, ZoomOut,
 } from 'lucide-react'
 import DeviceFrame, { type Overflow } from './DeviceFrame'
 import { DEFAULT_ENABLED, PRESETS, type Device } from './devices'
@@ -71,6 +71,9 @@ export default function App() {
   // While the pointer is over a device, scrolling belongs to that page, not the grid
   const holdCanvas = useCallback((over: boolean) => { canvasRef.current?.classList.toggle('hold', over) }, [])
   const [shotMenu, setShotMenu] = useState(false)
+  const [shotsDir, setShotsDir] = useState('')
+  const [shelf, setShelf] = useState<{ file: string; mtime: number; thumb: string; name: string; group: string }[] | null>(null)
+  const shelfTimer = useRef(0)
   const [sheet, setSheet] = useState<{ items: SheetItem[]; opts: SheetOptions; preview: string; busy: boolean } | null>(null)
 
   const all = [...PRESETS, ...custom]
@@ -265,6 +268,25 @@ export default function App() {
       if (linked && locked[id]) return
       if (dir === 'back') { if (v.canGoBack()) v.goBack() } else if (v.canGoForward()) v.goForward()
     })
+  }
+
+  const prettyDir = (d: string) => d.replace(/^\/Users\/[^/]+/, '~')
+  const changeShotsDir = async () => setShotsDir(await window.breakpoint.chooseShotsDir())
+  const openShelf = async () => {
+    clearTimeout(shelfTimer.current)
+    if (shelf) return
+    setShelf([])
+    const [list, dir] = await Promise.all([window.breakpoint.listShots(), window.breakpoint.shotsDir()])
+    setShotsDir(dir)
+    setShelf(list)
+  }
+  const closeShelfSoon = () => { clearTimeout(shelfTimer.current); shelfTimer.current = window.setTimeout(() => setShelf(null), 350) }
+  const ago = (t: number) => {
+    const m = Math.round((Date.now() - t) / 60000)
+    if (m < 1) return 'just now'
+    if (m < 60) return `${m} min ago`
+    const h = Math.round(m / 60)
+    return h < 24 ? `${h} h ago` : new Date(t).toLocaleDateString()
   }
 
   const SHEET_BGS = ['#0e0f12', '#f2f3f5', '#4f7cff', '#ffffff']
@@ -475,11 +497,15 @@ export default function App() {
           )}
         </div>
         <div className="picker-wrap">
-          <button className={shotMenu ? 'on' : ''} title="Screenshots" onClick={() => setShotMenu(!shotMenu)}><Images size={16} /></button>
+          <button className={shotMenu ? 'on' : ''} title="Screenshots" onClick={() => { if (!shotMenu) window.breakpoint.shotsDir().then(setShotsDir); setShotMenu(!shotMenu) }}><Images size={16} /></button>
           {shotMenu && (
             <div className="picker shot-menu">
               <button onClick={openSheet}><b>Screenshot sheet</b><span>Every device framed on one image</span></button>
               <button onClick={captureAll}><b>Full-page screenshots</b><span>One full-length PNG per device</span></button>
+              <div className="shot-dir">
+                <span title={shotsDir}>Saves to {prettyDir(shotsDir)}</span>
+                <button className="link" onClick={changeShotsDir}>Change</button>
+              </div>
             </div>
           )}
         </div>
@@ -582,6 +608,42 @@ export default function App() {
               <p className="login-note">Saved to Pictures/Breakpoint and copied, ready to paste into Slack, Figma or an email.</p>
             </div>
           </div>
+        </div>
+      )}
+
+      {!shelf && <div className="shelf-zone" onMouseEnter={openShelf}><span className="shelf-tab">Screenshots</span></div>}
+      {shelf && (
+        <div className="shelf" onMouseEnter={() => clearTimeout(shelfTimer.current)} onMouseLeave={closeShelfSoon}>
+          <div className="shelf-head">
+            <b>Screenshots</b>
+            <span className="shelf-dir" title={shotsDir}>{prettyDir(shotsDir)}</span>
+            <button className="link" onClick={changeShotsDir}>Change folder</button>
+            <button className="link" onClick={() => window.breakpoint.revealFile(shotsDir)}>Open folder</button>
+          </div>
+          {shelf.length === 0 ? (
+            <p className="shelf-empty">No screenshots yet. Take one from a device menu or the screenshot button.</p>
+          ) : (
+            <div className="shelf-row">
+              {shelf.map((s) => (
+                <div key={s.file} className="shot">
+                  <img
+                    src={s.thumb} alt={s.name} draggable title="Click to open, drag into any app"
+                    onClick={() => window.breakpoint.openShot(s.file)}
+                    onDragStart={(e) => { e.preventDefault(); window.breakpoint.startDrag(s.file) }}
+                  />
+                  <div className="shot-meta">
+                    <span className="shot-name" title={s.name}>{s.name.replace(/_\d{4}-\d\d-\d\dT[\d-]+$/, '').replace(/_/g, ' ')}</span>
+                    <span className="shot-time">{s.group ? `${s.group.replace(/_\d{4}-.*$/, '').replace(/-/g, ' ')} · ` : ''}{ago(s.mtime)}</span>
+                  </div>
+                  <div className="shot-actions">
+                    <button title="Copy" onClick={() => { window.breakpoint.copyShot(s.file); showToast({ msg: 'Copied' }) }}><Copy size={13} /></button>
+                    <button title="Show in Finder" onClick={() => window.breakpoint.revealFile(s.file)}><Folder size={13} /></button>
+                    <button title="Move to Trash" onClick={async () => { await window.breakpoint.trashShot(s.file); setShelf((l) => l && l.filter((x) => x.file !== s.file)) }}><Trash2 size={13} /></button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 

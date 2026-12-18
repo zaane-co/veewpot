@@ -238,3 +238,38 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 /* pointer over a device: the grid stays still */
 .canvas.hold { overflow: hidden; scrollbar-gutter: stable; }
 .canvas { scrollbar-gutter: stable; }
+
+/* screenshot folder in menu */
+.shot-dir { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px 6px; border-top: 1px solid var(--line); margin-top: 4px; font-size: 12px; color: var(--muted); }
+.shot-dir span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.toolbar .shot-dir .link { width: auto; display: inline; }
+
+/* screenshot tray: hover the bottom edge */
+.shelf-zone { position: fixed; left: 0; right: 0; bottom: 0; height: 10px; z-index: 25; }
+.shelf-tab {
+  position: absolute; right: 24px; bottom: 0; padding: 4px 12px; font-size: 11px; font-weight: 600; color: var(--muted);
+  background: var(--panel); border: 1px solid var(--line); border-bottom: 0; border-radius: 8px 8px 0 0;
+}
+.shelf {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; padding: 14px 20px 18px;
+  background: var(--panel); border-top: 1px solid var(--line); box-shadow: 0 -12px 40px #000;
+  animation: shelf-up .16s ease-out;
+}
+@keyframes shelf-up { from { transform: translateY(100%); } to { transform: none; } }
+.shelf-head { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; font-size: 13px; }
+.shelf-dir { color: var(--muted); font-size: 12px; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.shelf-empty { color: var(--muted); font-size: 13px; margin: 8px 0; }
+.shelf-row { display: flex; gap: 14px; overflow-x: auto; padding-bottom: 6px; }
+.shot { position: relative; flex: 0 0 180px; }
+.shot img {
+  display: block; width: 180px; height: 120px; object-fit: contain; background: var(--bg);
+  border: 1px solid var(--line); border-radius: 8px; cursor: grab;
+}
+.shot img:hover { border-color: var(--accent); }
+.shot-meta { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; font-size: 12px; }
+.shot-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.shot-time { color: var(--muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.shot-actions { position: absolute; top: 6px; right: 6px; display: none; gap: 4px; }
+.shot:hover .shot-actions { display: flex; }
+.shot-actions button { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 6px; background: var(--panel); color: var(--text); border: 1px solid var(--line); }
+.shot-actions button:hover { background: var(--accent); border-color: var(--accent); }
