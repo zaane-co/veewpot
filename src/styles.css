@@ -234,3 +234,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   width: 100%; height: 36px; border-radius: 9px; font-weight: 600; font-size: 13px; background: var(--accent); color: #fff; margin-top: auto;
 }
 .sheet-side .login-btn:disabled { background: var(--line); color: var(--muted); }
+
+/* pointer over a device: the grid stays still */
+.canvas.hold { overflow: hidden; scrollbar-gutter: stable; }
+.canvas { scrollbar-gutter: stable; }

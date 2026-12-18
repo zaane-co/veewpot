@@ -67,6 +67,9 @@ export default function App() {
   const lastNotice = useRef(0)
   const dragDepth = useRef(0)
   const historyUntil = useRef(0)
+  const canvasRef = useRef<HTMLElement | null>(null)
+  // While the pointer is over a device, scrolling belongs to that page, not the grid
+  const holdCanvas = useCallback((over: boolean) => { canvasRef.current?.classList.toggle('hold', over) }, [])
   const [shotMenu, setShotMenu] = useState(false)
   const [sheet, setSheet] = useState<{ items: SheetItem[]; opts: SheetOptions; preview: string; busy: boolean } | null>(null)
 
@@ -369,6 +372,7 @@ export default function App() {
         register={register}
         onMessage={onMessage}
         onNavigate={onNavigate}
+        onHover={holdCanvas}
         onShot={(name, file, thumb) => showToast({ msg: `${name} saved and copied`, file, thumb })}
       />
     )
@@ -516,7 +520,7 @@ export default function App() {
         </div>
       )}
 
-      <main className="canvas" onClick={() => picker && setPicker(false)}>
+      <main ref={canvasRef} className="canvas" onClick={() => picker && setPicker(false)}>
         {shown.length === 0 && <div className="empty">No devices selected. Pick some from the devices menu.</div>}
         {frames}
       </main>

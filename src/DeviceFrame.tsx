@@ -99,6 +99,7 @@ interface Props {
   onMessage: (id: string, channel: string, data: any) => void
   onNavigate: (id: string, url: string) => void
   onShot: (name: string, file: string, thumb: string) => void
+  onHover?: (over: boolean) => void
 }
 
 export default function DeviceFrame(p: Props) {
@@ -214,7 +215,7 @@ export default function DeviceFrame(p: Props) {
       )}
       {(() => {
         const screen = (
-      <div className="device-screen" style={{ width: w * p.zoom, height: h * p.zoom, ...(frame?.kind === 'plain' ? { borderRadius: (frame.radius - frame.pad) * p.zoom } : {}) }}>
+      <div className="device-screen" onMouseEnter={() => p.onHover?.(true)} onMouseLeave={() => p.onHover?.(false)} style={{ width: w * p.zoom, height: h * p.zoom, ...(frame?.kind === 'plain' ? { borderRadius: (frame.radius - frame.pad) * p.zoom } : {}) }}>
         <webview
           ref={ref as any}
           src={initialUrl}
