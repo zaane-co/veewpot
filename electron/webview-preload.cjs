@@ -156,3 +156,94 @@ document.addEventListener('DOMContentLoaded', () => {
   scheduleCheck()
   new MutationObserver(scheduleCheck).observe(document.body, { childList: true, subtree: true, attributes: true })
 })
+
+// ---- layout check: rule-based scan for common responsive problems ----
+function labelOf(el) {
+  const t = (el.innerText || el.getAttribute('aria-label') || el.getAttribute('alt') || '').trim().replace(/\s+/g, ' ')
+  return t ? `"${t.slice(0, 40)}${t.length > 40 ? '…' : ''}"` : `<${el.tagName.toLowerCase()}>`
+}
+function ownText(el) {
+  for (const c of el.childNodes) if (c.nodeType === 3 && c.textContent.trim()) return c.textContent.trim()
+  return ''
+}
+function pinned(el) {
+  for (let n = el; n && n !== document.body; n = n.parentElement) {
+    const pos = getComputedStyle(n).position
+    if (pos === 'fixed' || pos === 'sticky') return true
+  }
+  return false
+}
+function audit() {
+  const issues = []
+  const count = {}
+  const add = (type, el, detail, max = 8) => {
+    count[type] = (count[type] || 0) + 1
+    if (count[type] <= max) issues.push({ type, selector: cssPath(el), detail })
+  }
+  const root = document.documentElement
+  const vw = root.clientWidth, vh = window.innerHeight, mobile = vw < 768
+
+  const hidden = clips(getComputedStyle(root).overflowX) || clips(getComputedStyle(document.body).overflowX)
+  const px = hidden ? 0 : root.scrollWidth - root.clientWidth
+  if (px > 1) {
+    const c = findCulprit(vw)
+    add('overflow', c || document.body, `Page is ${px}px wider than the screen${c ? `, caused by ${labelOf(c)}` : ''}`)
+  }
+
+  const targets = []
+  const all = document.body.getElementsByTagName('*')
+  for (let i = 0; i < all.length && i < 6000; i++) {
+    const el = all[i]
+    const r = el.getBoundingClientRect()
+    if (!r.width || !r.height) continue
+    const cs = getComputedStyle(el)
+    if (cs.visibility === 'hidden' || cs.opacity === '0') continue
+    const text = ownText(el)
+
+    if (text) {
+      const cutX = (cs.overflowX === 'hidden' || cs.overflowX === 'clip') && el.scrollWidth > el.clientWidth + 1 && cs.textOverflow !== 'ellipsis'
+      const cutY = (cs.overflowY === 'hidden' || cs.overflowY === 'clip') && el.scrollHeight > el.clientHeight + 2 && cs.getPropertyValue('-webkit-line-clamp') === 'none'
+      if (cutX) add('clipped', el, `${labelOf(el)} is cut off on the right`)
+      else if (cutY) add('clipped', el, `${labelOf(el)} is cut off at the bottom`)
+      const size = parseFloat(cs.fontSize)
+      if (mobile && size < 12) add('small-text', el, `${labelOf(el)} is ${size}px, hard to read on a phone`)
+    }
+
+    if (el.matches('a[href],button,input:not([type=hidden]),select,textarea,[role=button]')) {
+      targets.push([el, r])
+      const inlineLink = el.tagName === 'A' && cs.display === 'inline' && el.parentElement && /^(P|LI|SPAN|TD|LABEL|SMALL|EM|STRONG)$/.test(el.parentElement.tagName)
+      if (mobile && !inlineLink && (r.width < 44 || r.height < 44)) {
+        add('tap', el, `${labelOf(el)} is ${Math.round(r.width)}x${Math.round(r.height)}px, aim for at least 44x44`, 10)
+      }
+    } else if (/^(H1|H2|H3|IMG)$/.test(el.tagName)) targets.push([el, r])
+
+    if (el.tagName === 'IMG' && el.naturalWidth > 600 && el.naturalWidth > r.width * devicePixelRatio * 2) {
+      add('image', el, `Image is ${el.naturalWidth}px wide but shown at ${Math.round(r.width)}px, slowing the page`)
+    }
+    if ((cs.position === 'fixed' || cs.position === 'sticky') && r.width > vw * 0.5 && r.height > vh * 0.25 && r.height < vh * 0.95) {
+      add('fixed', el, `${cs.position === 'fixed' ? 'Fixed' : 'Sticky'} ${labelOf(el)} covers ${Math.round((r.height / vh) * 100)}% of the screen`)
+    }
+  }
+
+  const list = targets.slice(0, 300).filter(([el]) => !pinned(el))
+  outer: for (let i = 0; i < list.length; i++) {
+    for (let j = i + 1; j < list.length; j++) {
+      const [a, ra] = list[i], [b, rb] = list[j]
+      if (a.contains(b) || b.contains(a)) continue
+      const w = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left)
+      const h = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top)
+      if (w <= 0 || h <= 0) continue
+      if (w * h > Math.min(ra.width * ra.height, rb.width * rb.height) * 0.3) {
+        add('overlap', a, `${labelOf(a)} overlaps ${labelOf(b)}`)
+        if ((count.overlap || 0) >= 8) break outer
+        break
+      }
+    }
+  }
+  return { issues, total: Object.values(count).reduce((s, n) => s + n, 0) }
+}
+ipcRenderer.on('bp-audit', () => {
+  let out
+  try { out = audit() } catch (e) { out = { issues: [], total: 0, error: String(e) } }
+  ipcRenderer.sendToHost('bp-audit-result', out)
+})

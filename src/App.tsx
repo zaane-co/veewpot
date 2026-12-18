@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   ArrowLeft, ArrowRight, FolderOpen, Images, Lock, LockOpen, MonitorSmartphone, Plus, RefreshCw,
-  Smartphone, X, ZoomIn, ZoomOut,
+  Frame, ScanSearch, Smartphone, X, ZoomIn, ZoomOut,
 } from 'lucide-react'
 import DeviceFrame, { type Overflow } from './DeviceFrame'
 import { DEFAULT_ENABLED, PRESETS, type Device } from './devices'
@@ -32,6 +32,12 @@ const portOf = (u: string) => {
 }
 
 interface Server { port: number; url: string; name: string; title: string }
+interface AuditIssue { type: string; selector: string; detail: string }
+interface AuditResult { issues: AuditIssue[]; total: number }
+const ISSUE_LABEL: Record<string, string> = {
+  overflow: 'Sideways scroll', clipped: 'Text cut off', overlap: 'Overlap', tap: 'Small tap target',
+  'small-text': 'Tiny text', image: 'Oversized image', fixed: 'Covers the screen',
+}
 interface Toast { msg: string; file?: string; thumb?: string; dir?: string }
 
 export default function App() {
@@ -43,6 +49,8 @@ export default function App() {
   const [rotated, setRotated] = useStored<Record<string, boolean>>('bp.rotated', {})
   const [locked, setLocked] = useStored<Record<string, boolean>>('bp.locked', {})
   const [origins, setOrigins] = useStored<Record<string, string>>('bp.origins', {})
+  const [showFrames, setShowFrames] = useStored('bp.frames', false)
+  const [audit, setAudit] = useState<{ running: boolean; results: Record<string, AuditResult> } | null>(null)
   const [linked, setLinked] = useStored('bp.linked', true)
   const [recents, setRecents] = useStored<string[]>('bp.recents', [])
   const [picker, setPicker] = useState(false)
@@ -122,6 +130,7 @@ export default function App() {
 
   const onMessage = (from: string, channel: string, data: any) => {
     if (channel === 'bp-overflow') return onOverflow(from, data)
+    if (channel === 'bp-audit-result') return setAudit((a) => (a ? { ...a, results: { ...a.results, [from]: data } } : a))
     if (channel === 'bp-source') return openSource(data)
     const to = RELAY[channel]
     if (!to || !linked || locked[from]) return
@@ -226,6 +235,12 @@ export default function App() {
     if (t) navigateAll(t)
   }
 
+  const runAudit = () => {
+    setAudit({ running: true, results: {} })
+    views.current.forEach((v) => v.send('bp-audit'))
+    setTimeout(() => setAudit((a) => a && { ...a, running: false }), 3000)
+  }
+
   const captureAll = async () => {
     showToast({ msg: `Capturing ${shown.length} full pages...` })
     const list = shown.flatMap((d) => {
@@ -256,6 +271,7 @@ export default function App() {
         url={mapUrl(d.id, url)}
         zoom={zoom}
         ownOrigin={origins[d.id]}
+        frames={showFrames}
         onSetUrl={(input) => setDeviceUrl(d.id, input)}
         onDuplicate={POPOUT ? undefined : () => duplicate(d)}
         rotated={rot}
@@ -302,6 +318,8 @@ export default function App() {
   }
 
   const activePort = portOf(url)
+  const auditTotal = audit ? Object.values(audit.results).reduce((s, r) => s + (r?.total || 0), 0) : 0
+  const auditDone = !!audit && (!audit.running || Object.keys(audit.results).length >= shown.length)
 
   return (
     <div
@@ -333,6 +351,11 @@ export default function App() {
           {linked ? <Lock size={16} /> : <LockOpen size={16} />}
           <span>{linked ? 'Locked' : 'Unlocked'}</span>
         </button>
+        <button className={audit ? 'on' : ''} title="Check every device for layout problems" onClick={() => (audit ? setAudit(null) : runAudit())}>
+          <ScanSearch size={16} />
+          {auditTotal > 0 && <span>{auditTotal}</span>}
+        </button>
+        <button className={showFrames ? 'on' : ''} title="Show device frames" onClick={() => setShowFrames(!showFrames)}><Frame size={16} /></button>
         <button title="Full-page screenshots of every device" onClick={captureAll}><Images size={16} /></button>
         <button className={phone ? 'on' : ''} title="Open on your phone" onClick={togglePhone}><Smartphone size={16} /></button>
         <div className="picker-wrap">
@@ -375,6 +398,36 @@ export default function App() {
         {shown.length === 0 && <div className="empty">No devices selected. Pick some from the devices menu.</div>}
         {frames}
       </main>
+
+      {audit && (
+        <aside className="audit">
+          <div className="audit-head">
+            <h3>Layout check</h3>
+            <div className="audit-actions">
+              <button className="link" onClick={runAudit}>Run again</button>
+              <button title="Close" onClick={() => setAudit(null)}><X size={16} /></button>
+            </div>
+          </div>
+          {!auditDone && <p className="audit-note">Checking {shown.length} devices...</p>}
+          {auditDone && auditTotal === 0 && <p className="audit-note">No problems found on {shown.length} devices.</p>}
+          {shown.map((d) => {
+            const r = audit.results[d.id]
+            if (!r || !r.total) return null
+            return (
+              <section key={d.id} className="audit-device">
+                <h4>{d.name}<span>{r.total}</span></h4>
+                {r.issues.map((it, i) => (
+                  <button key={i} className="issue" title="Show it on the device" onClick={() => views.current.get(d.id)?.send('bp-highlight', { selector: it.selector })}>
+                    <span className={`issue-dot t-${it.type}`} />
+                    <span className="issue-text"><b>{ISSUE_LABEL[it.type] || it.type}</b>{it.detail}</span>
+                  </button>
+                ))}
+                {r.total > r.issues.length && <p className="audit-more">+{r.total - r.issues.length} more like these</p>}
+              </section>
+            )
+          })}
+        </aside>
+      )}
 
       {dragging && <div className="drop">Drop a folder or HTML file to preview it with live reload</div>}
 

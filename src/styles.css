@@ -145,3 +145,43 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   border-radius: 6px; font-size: 13px; color: var(--text); place-items: initial;
 }
 .more-menu button:hover { background: var(--panel-2); }
+
+/* device frames */
+.bezel { background: #000; border: 1px solid #3a3d45; overflow: hidden; display: flex; flex-direction: column; align-items: center; }
+.bezel .device-screen { border: 0; border-radius: 0; }
+.device.locked .bezel { border: 2px solid var(--accent); }
+.bezel-window { background: #2a2d35; border-color: var(--line); }
+.win-bar { display: flex; align-items: center; width: 100%; background: #2a2d35; }
+.win-bar span { border-radius: 50%; background: #5b606b; }
+.strip { width: 100%; background: #1c1c1e; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.status { position: relative; width: 100%; display: flex; align-items: center; justify-content: space-between; color: #fff; font-weight: 600; background: #1c1c1e; }
+.status-icons { display: flex; align-items: center; }
+.island { position: absolute; left: 50%; transform: translateX(-50%); background: #000; }
+.punch { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); border-radius: 50%; background: #000; }
+.home { background: #fff; display: block; }
+.chin { width: 100%; display: flex; flex-direction: column; align-items: center; background: #000; }
+.chin.center { justify-content: center; }
+.speaker { display: block; background: #2a2d35; }
+.home-btn { display: block; border-radius: 50%; border: 2px solid #3a3d45; }
+
+/* layout check panel */
+.audit {
+  position: fixed; top: 52px; right: 0; bottom: 0; width: 360px; z-index: 12; overflow-y: auto;
+  background: var(--panel); border-left: 1px solid var(--line); padding: 16px;
+}
+.audit-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.audit-head h3 { margin: 0; font-size: 15px; }
+.audit-actions { display: flex; align-items: center; gap: 12px; }
+.audit-actions button:not(.link) { color: var(--muted); display: grid; place-items: center; }
+.audit-note { color: var(--muted); font-size: 13px; }
+.audit-device { margin-bottom: 18px; }
+.audit-device h4 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 13px; }
+.audit-device h4 span { background: #e5484d; color: #fff; font-size: 11px; padding: 1px 7px; border-radius: 9px; }
+.issue { display: flex; gap: 10px; width: 100%; text-align: left; padding: 8px 10px; border-radius: 8px; font-size: 12px; line-height: 1.45; }
+.issue:hover { background: var(--panel-2); }
+.issue-text { color: var(--muted); word-break: break-word; }
+.issue-text b { display: block; color: var(--text); font-weight: 600; }
+.issue-dot { flex-shrink: 0; width: 8px; height: 8px; margin-top: 5px; border-radius: 50%; }
+.t-overflow { background: #e5484d; } .t-clipped { background: #f76b15; } .t-overlap { background: #f76b15; }
+.t-tap { background: #ffb224; } .t-small-text { background: #ffb224; } .t-image { background: #4f7cff; } .t-fixed { background: #8e4ec6; }
+.audit-more { color: var(--muted); font-size: 12px; margin: 4px 10px; }

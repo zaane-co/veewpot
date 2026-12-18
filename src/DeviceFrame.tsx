@@ -1,8 +1,70 @@
 import { useEffect, useRef, useState } from 'react'
-import { Camera, Code2, Copy, Link2, Lock, LockOpen, MoreHorizontal, PictureInPicture2, RefreshCw, RotateCw, X } from 'lucide-react'
+import { BatteryFull, Camera, Code2, Copy, Link2, Lock, LockOpen, MoreHorizontal, PictureInPicture2, RefreshCw, RotateCw, Signal, Wifi, X } from 'lucide-react'
 import type { Device } from './devices'
 
 export interface Overflow { px: number; selector: string }
+
+// Device frames, drawn in CSS (sizes in CSS px at 100% zoom)
+type FrameKind = 'island' | 'classic' | 'punch' | 'tablet' | 'window' | 'plain'
+interface FrameSpec { kind: FrameKind; pad: number; radius: number; top: number; bottom: number; home: number }
+const SPEC: Record<'island' | 'classic' | 'punch' | 'tablet', Omit<FrameSpec, 'kind'>> = {
+  island: { pad: 12, radius: 56, top: 50, bottom: 30, home: 134 },
+  classic: { pad: 14, radius: 48, top: 84, bottom: 84, home: 0 },
+  punch: { pad: 10, radius: 44, top: 30, bottom: 26, home: 96 },
+  tablet: { pad: 20, radius: 36, top: 26, bottom: 22, home: 160 },
+}
+function frameFor(d: Device, rotated: boolean): FrameSpec | null {
+  if (d.kind === 'laptop' || d.kind === 'desktop') return { kind: 'window', pad: 0, radius: 10, top: 30, bottom: 0, home: 0 }
+  const kind = d.frame ?? (d.kind === 'tablet' ? 'tablet' : 'island')
+  const s = SPEC[kind]
+  return rotated ? { kind: 'plain', pad: s.pad, radius: s.radius * 0.7, top: 0, bottom: 0, home: 0 } : { kind, ...s }
+}
+
+function TopStrip({ f, z }: { f: FrameSpec; z: number }) {
+  const icon = Math.max(5, 13 * z)
+  const inner = (f.radius - f.pad) * z
+  if (f.kind === 'window') {
+    return (
+      <div className="win-bar" style={{ height: f.top * z, gap: 6 * z, padding: `0 ${10 * z}px` }}>
+        {[0, 1, 2].map((i) => <span key={i} style={{ width: 10 * z, height: 10 * z }} />)}
+      </div>
+    )
+  }
+  const status = (h: number) => (
+    <div className="status" style={{ height: h * z, fontSize: Math.max(5, 13 * z), padding: `0 ${(f.kind === 'island' ? 30 : 16) * z}px` }}>
+      <span>9:41</span>
+      {f.kind === 'island' && <span className="island" style={{ width: 120 * z, height: 34 * z, top: 8 * z, borderRadius: 17 * z }} />}
+      {f.kind === 'punch' && <span className="punch" style={{ width: 12 * z, height: 12 * z }} />}
+      <span className="status-icons" style={{ gap: 4 * z }}><Signal size={icon} /><Wifi size={icon} /><BatteryFull size={icon} /></span>
+    </div>
+  )
+  if (f.kind === 'classic') {
+    return (
+      <div className="chin" style={{ height: f.top * z }}>
+        <span className="speaker" style={{ width: 50 * z, height: 6 * z, borderRadius: 3 * z, marginTop: 30 * z }} />
+        <div style={{ flex: 1 }} />
+        <div style={{ width: '100%' }}>{status(20)}</div>
+      </div>
+    )
+  }
+  return <div className="strip" style={{ borderRadius: `${inner}px ${inner}px 0 0` }}>{status(f.top)}</div>
+}
+
+function BottomStrip({ f, z }: { f: FrameSpec; z: number }) {
+  const inner = (f.radius - f.pad) * z
+  if (f.kind === 'classic') {
+    return (
+      <div className="chin center" style={{ height: f.bottom * z }}>
+        <span className="home-btn" style={{ width: 52 * z, height: 52 * z, borderWidth: Math.max(1, 2 * z) }} />
+      </div>
+    )
+  }
+  return (
+    <div className="strip bottom" style={{ height: f.bottom * z, borderRadius: `0 0 ${inner}px ${inner}px` }}>
+      <span className="home" style={{ width: f.home * z, height: Math.max(2, 5 * z), borderRadius: 3 * z }} />
+    </div>
+  )
+}
 
 interface Props {
   device: Device
@@ -12,6 +74,7 @@ interface Props {
   locked: boolean
   overflow?: Overflow | null
   ownOrigin?: string
+  frames?: boolean
   onSetUrl: (input: string) => void
   onDuplicate?: () => void
   onLock: () => void
@@ -36,6 +99,7 @@ export default function DeviceFrame(p: Props) {
   const act = (fn: () => void) => () => { setMenu(false); fn() }
   const [draft, setDraft] = useState('')
   const startEdit = () => { setDraft(ref.current?.getURL() || p.url); setEditing(true) }
+  const frame = p.frames ? frameFor(p.device, p.rotated) : null
   const host = p.ownOrigin ? p.ownOrigin.replace(/^https?:\/\//, '') : ''
   const w = p.rotated ? p.device.height : p.device.width
   const h = p.rotated ? p.device.width : p.device.height
@@ -71,7 +135,7 @@ export default function DeviceFrame(p: Props) {
   }
 
   return (
-    <div className={p.locked ? 'device locked' : 'device'} style={{ width: w * p.zoom }}>
+    <div className={p.locked ? 'device locked' : 'device'} style={{ width: (w + 2 * (frame?.pad ?? 0)) * p.zoom }}>
       <div className="device-bar">
         <div className="device-title">
           <span className="device-name">{p.device.name}</span>
@@ -122,7 +186,9 @@ export default function DeviceFrame(p: Props) {
           {p.ownOrigin && <button type="button" className="link" onClick={() => { p.onSetUrl(''); setEditing(false) }}>Follow main</button>}
         </form>
       )}
-      <div className="device-screen" style={{ width: w * p.zoom, height: h * p.zoom }}>
+      {(() => {
+        const screen = (
+      <div className="device-screen" style={{ width: w * p.zoom, height: h * p.zoom, ...(frame?.kind === 'plain' ? { borderRadius: (frame.radius - frame.pad) * p.zoom } : {}) }}>
         <webview
           ref={ref as any}
           src={initialUrl}
@@ -132,6 +198,16 @@ export default function DeviceFrame(p: Props) {
           style={{ width: w, height: h, transform: `scale(${p.zoom})` }}
         />
       </div>
+        )
+        if (!frame) return screen
+        return (
+          <div className={`bezel bezel-${frame.kind}`} style={{ padding: frame.pad * p.zoom, borderRadius: frame.radius * p.zoom }}>
+            {frame.top > 0 && <TopStrip f={frame} z={p.zoom} />}
+            {screen}
+            {frame.bottom > 0 && <BottomStrip f={frame} z={p.zoom} />}
+          </div>
+        )
+      })()}
     </div>
   )
 }
