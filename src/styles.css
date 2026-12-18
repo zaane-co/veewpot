@@ -1,0 +1,72 @@
+:root {
+  --bg: #0e0f12; --panel: #17191e; --panel-2: #1f2229; --line: #2a2e37;
+  --text: #e8eaef; --muted: #8a909c; --accent: #4f7cff;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  color: var(--text); background: var(--bg);
+}
+* { box-sizing: border-box; }
+html, body, #root { margin: 0; height: 100%; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+.app { display: flex; flex-direction: column; height: 100%; }
+
+.toolbar {
+  display: flex; align-items: center; gap: 6px; height: 52px; padding: 0 12px;
+  background: var(--panel); border-bottom: 1px solid var(--line); -webkit-app-region: drag;
+}
+.toolbar > *:not(.drag-space) { -webkit-app-region: no-drag; }
+.drag-space { width: 66px; flex-shrink: 0; }
+.toolbar button {
+  display: inline-flex; align-items: center; gap: 6px; height: 32px; min-width: 32px;
+  justify-content: center; padding: 0 8px; border-radius: 8px; color: var(--muted);
+}
+.toolbar button:hover { background: var(--panel-2); color: var(--text); }
+.toolbar button.on { background: var(--accent); color: #fff; }
+.address { flex: 1; }
+.address input {
+  width: 100%; height: 34px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line);
+  background: var(--bg); color: var(--text); font-size: 13px; outline: none;
+}
+.address input:focus { border-color: var(--accent); }
+.group { display: flex; align-items: center; }
+.zoom-label { width: 44px; text-align: center; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.picker-wrap { position: relative; }
+.picker {
+  position: absolute; right: 0; top: 40px; width: 320px; max-height: 70vh; overflow: auto; z-index: 10;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 6px;
+  box-shadow: 0 12px 40px #000;
+}
+.picker-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; font-size: 13px; cursor: pointer; }
+.picker-row:hover { background: var(--panel-2); }
+.picker-row input { accent-color: var(--accent); }
+.picker-name { flex: 1; }
+.picker-size { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.picker-add { display: flex; gap: 6px; padding: 8px 6px 4px; border-top: 1px solid var(--line); margin-top: 4px; }
+.picker-add input {
+  min-width: 0; flex: 1; height: 30px; padding: 0 8px; border-radius: 7px; border: 1px solid var(--line);
+  background: var(--bg); color: var(--text); font-size: 12px;
+}
+.picker-add input[type=number] { flex: 0 0 64px; }
+.link { color: var(--accent) !important; font-size: 12px; padding: 0 !important; height: auto !important; min-width: 0 !important; }
+.link:hover { background: none !important; text-decoration: underline; }
+
+.canvas {
+  flex: 1; overflow: auto; display: flex; flex-wrap: wrap; align-items: flex-start;
+  gap: 28px; padding: 24px;
+}
+.device { flex-shrink: 0; }
+.device-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; min-width: 200px; }
+.device-title { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; overflow: hidden; }
+.device-name { font-size: 13px; font-weight: 600; }
+.device-size { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.device-actions { display: flex; gap: 2px; }
+.device-actions button { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 6px; color: var(--muted); }
+.device-actions button:hover { background: var(--panel-2); color: var(--text); }
+.device-screen { overflow: hidden; border-radius: 10px; border: 1px solid var(--line); background: #fff; }
+.device-screen webview { display: flex; transform-origin: 0 0; border: 0; }
+
+.empty { margin: auto; color: var(--muted); font-size: 14px; }
+.toast {
+  position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); display: flex; gap: 14px; align-items: center;
+  background: var(--panel-2); border: 1px solid var(--line); padding: 10px 16px; border-radius: 10px; font-size: 13px;
+}
