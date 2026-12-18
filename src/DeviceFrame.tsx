@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Camera, Code2, Copy, Link2, Lock, LockOpen, PictureInPicture2, RefreshCw, RotateCw, X } from 'lucide-react'
+import { Camera, Code2, Copy, Link2, Lock, LockOpen, MoreHorizontal, PictureInPicture2, RefreshCw, RotateCw, X } from 'lucide-react'
 import type { Device } from './devices'
 
 export interface Overflow { px: number; selector: string }
@@ -32,6 +32,8 @@ export default function DeviceFrame(p: Props) {
   // so re-renders never reload a device (or move a locked one).
   const [initialUrl] = useState(p.url)
   const [editing, setEditing] = useState(false)
+  const [menu, setMenu] = useState(false)
+  const act = (fn: () => void) => () => { setMenu(false); fn() }
   const [draft, setDraft] = useState('')
   const startEdit = () => { setDraft(ref.current?.getURL() || p.url); setEditing(true) }
   const host = p.ownOrigin ? p.ownOrigin.replace(/^https?:\/\//, '') : ''
@@ -91,13 +93,20 @@ export default function DeviceFrame(p: Props) {
             {p.locked ? <Lock size={14} /> : <LockOpen size={14} />}
           </button>
           <button className={editing ? 'on' : ''} title="Give this device its own address" onClick={() => (editing ? setEditing(false) : startEdit())}><Link2 size={14} /></button>
-          <button title="Rotate" onClick={p.onRotate}><RotateCw size={14} /></button>
           <button title="Reload" onClick={() => ref.current?.reload()}><RefreshCw size={14} /></button>
-          <button title="Screenshot (saved and copied)" onClick={shot}><Camera size={14} /></button>
-          <button title="DevTools" onClick={devtools}><Code2 size={14} /></button>
-          {p.onDuplicate && <button title="Duplicate this device" onClick={p.onDuplicate}><Copy size={14} /></button>}
-          {p.onPopout && <button title="Pop out into its own window" onClick={p.onPopout}><PictureInPicture2 size={14} /></button>}
-          {p.onHide && <button title="Hide" onClick={p.onHide}><X size={14} /></button>}
+          <div className="more-wrap">
+            <button className={menu ? 'on' : ''} title="More" onClick={() => setMenu(!menu)}><MoreHorizontal size={14} /></button>
+            {menu && (
+              <div className="more-menu" onMouseLeave={() => setMenu(false)}>
+                <button onClick={act(p.onRotate)}><RotateCw size={14} />Rotate</button>
+                <button onClick={act(shot)}><Camera size={14} />Screenshot</button>
+                <button onClick={act(devtools)}><Code2 size={14} />DevTools</button>
+                {p.onDuplicate && <button onClick={act(p.onDuplicate)}><Copy size={14} />Duplicate</button>}
+                {p.onPopout && <button onClick={act(p.onPopout)}><PictureInPicture2 size={14} />Pop out</button>}
+                {p.onHide && <button onClick={act(p.onHide)}><X size={14} />Hide</button>}
+              </div>
+            )}
+          </div>
         </div>
       </div>
       {editing && (

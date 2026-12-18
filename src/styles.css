@@ -128,3 +128,20 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   background: var(--bg); color: var(--text); font-size: 12px; outline: none;
 }
 .device-url .link { white-space: nowrap; }
+
+/* device bar: title on one line, actions never wrap past the device width */
+.device-bar { flex-wrap: nowrap; min-width: 0; }
+.device-title { min-width: 0; flex: 1; }
+.device-name { overflow: hidden; text-overflow: ellipsis; }
+.device-actions { flex-shrink: 0; }
+.device { min-width: 190px; }
+.more-wrap { position: relative; }
+.more-menu {
+  position: absolute; right: 0; top: 30px; z-index: 15; min-width: 160px; padding: 4px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 12px 32px #000;
+}
+.more-menu button {
+  display: flex; align-items: center; gap: 10px; width: 100%; height: 32px; padding: 0 10px;
+  border-radius: 6px; font-size: 13px; color: var(--text); place-items: initial;
+}
+.more-menu button:hover { background: var(--panel-2); }
