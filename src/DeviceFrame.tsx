@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { Camera, Code2, RefreshCw, RotateCw, X } from 'lucide-react'
+import { Camera, Code2, Lock, LockOpen, RefreshCw, RotateCw, X } from 'lucide-react'
 import type { Device } from './devices'
 
 interface Props {
@@ -7,6 +7,8 @@ interface Props {
   url: string
   zoom: number
   rotated: boolean
+  locked: boolean
+  onLock: () => void
   onRotate: () => void
   onHide: () => void
   register: (id: string, el: WebviewTag | null) => void
@@ -50,13 +52,17 @@ export default function DeviceFrame(p: Props) {
   }
 
   return (
-    <div className="device" style={{ width: w * p.zoom }}>
+    <div className={p.locked ? 'device locked' : 'device'} style={{ width: w * p.zoom }}>
       <div className="device-bar">
         <div className="device-title">
           <span className="device-name">{p.device.name}</span>
           <span className="device-size">{w} x {h}</span>
+          {p.locked && <span className="device-badge">Locked</span>}
         </div>
         <div className="device-actions">
+          <button className={p.locked ? 'on' : ''} title={p.locked ? 'Unlock: follow the other devices again' : 'Lock: keep this device still'} onClick={p.onLock}>
+            {p.locked ? <Lock size={14} /> : <LockOpen size={14} />}
+          </button>
           <button title="Rotate" onClick={p.onRotate}><RotateCw size={14} /></button>
           <button title="Reload" onClick={() => ref.current?.reload()}><RefreshCw size={14} /></button>
           <button title="Screenshot" onClick={shot}><Camera size={14} /></button>

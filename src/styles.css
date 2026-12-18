@@ -70,3 +70,6 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); display: flex; gap: 14px; align-items: center;
   background: var(--panel-2); border: 1px solid var(--line); padding: 10px 16px; border-radius: 10px; font-size: 13px;
 }
+.device-actions button.on { background: var(--accent); color: #fff; }
+.device.locked .device-screen { border: 2px solid var(--accent); }
+.device-badge { font-size: 10px; font-weight: 600; color: #fff; background: var(--accent); padding: 2px 6px; border-radius: 4px; }

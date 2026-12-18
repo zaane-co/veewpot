@@ -27,6 +27,7 @@ export default function App() {
   const [custom, setCustom] = useStored<Device[]>('bp.custom', [])
   const [rotated, setRotated] = useStored<Record<string, boolean>>('bp.rotated', {})
   const [linked, setLinked] = useStored('bp.linked', true)
+  const [locked, setLocked] = useStored<Record<string, boolean>>('bp.locked', {})
   const [picker, setPicker] = useState(false)
   const [toast, setToast] = useState<{ msg: string; file?: string } | null>(null)
   const views = useRef(new Map<string, WebviewTag>())
@@ -39,27 +40,28 @@ export default function App() {
     el ? views.current.set(id, el) : views.current.delete(id)
   }, [])
 
-  const navigateAll = (target: string, except?: string) => {
+  const navigateAll = (target: string, except?: string, skipLocked = false) => {
     current.current = target
     setUrl(target)
     setAddress(target)
     views.current.forEach((v, id) => {
-      if (id !== except && v.getURL() !== target) v.loadURL(target).catch(() => {})
+      if (id === except || (skipLocked && locked[id])) return
+      if (v.getURL() !== target) v.loadURL(target).catch(() => {})
     })
   }
 
   const onMessage = (from: string, channel: string, data: any) => {
-    const relay = (ch: string) => views.current.forEach((v, id) => id !== from && v.send(ch, data))
-    if (!linked) return
+    const relay = (ch: string) => views.current.forEach((v, id) => id !== from && !locked[id] && v.send(ch, data))
+    if (!linked || locked[from]) return
     if (channel === 'bp-scroll') relay('bp-scroll-to')
     if (channel === 'bp-click') relay('bp-click-at')
     if (channel === 'bp-input') relay('bp-input-set')
   }
 
   const onNavigate = (from: string, to: string) => {
-    if (!linked) return
+    if (!linked || locked[from]) return
     if (to === current.current) return
-    navigateAll(to, from)
+    navigateAll(to, from, true)
   }
 
   const showToast = (msg: string, file?: string) => {
@@ -140,6 +142,8 @@ export default function App() {
             url={url}
             zoom={zoom}
             rotated={!!rotated[d.id]}
+            locked={!!locked[d.id]}
+            onLock={() => setLocked((l) => ({ ...l, [d.id]: !l[d.id] }))}
             onRotate={() => setRotated((r) => ({ ...r, [d.id]: !r[d.id] }))}
             onHide={() => toggle(d.id)}
             register={register}
