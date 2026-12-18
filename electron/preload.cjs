@@ -23,4 +23,8 @@ contextBridge.exposeInMainWorld('breakpoint', {
   pending: () => ipcRenderer.invoke('bp-pending'),
   popout: (info) => ipcRenderer.send('popout', info),
   setRecents: (list) => ipcRenderer.send('set-recents', list),
+  setSafeArea: (wcId, insets) => ipcRenderer.invoke('set-safe-area', { wcId, insets }),
+  loginBrowsers: () => ipcRenderer.invoke('login-browsers'),
+  loginOpen: (id, url) => ipcRenderer.invoke('login-open', { id, url }),
+  loginImport: (id, url) => ipcRenderer.invoke('login-import', { id, url }),
 })

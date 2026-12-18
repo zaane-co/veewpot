@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   ArrowLeft, ArrowRight, FolderOpen, Images, Lock, LockOpen, MonitorSmartphone, Plus, RefreshCw,
-  Frame, ScanSearch, Smartphone, X, ZoomIn, ZoomOut,
+  Frame, LogIn, ScanSearch, Smartphone, X, ZoomIn, ZoomOut,
 } from 'lucide-react'
 import DeviceFrame, { type Overflow } from './DeviceFrame'
 import { DEFAULT_ENABLED, PRESETS, type Device } from './devices'
@@ -49,7 +49,8 @@ export default function App() {
   const [rotated, setRotated] = useStored<Record<string, boolean>>('bp.rotated', {})
   const [locked, setLocked] = useStored<Record<string, boolean>>('bp.locked', {})
   const [origins, setOrigins] = useStored<Record<string, string>>('bp.origins', {})
-  const [showFrames, setShowFrames] = useStored('bp.frames', false)
+  const [frameMode, setFrameMode] = useStored<'off' | 'browser' | 'home'>('bp.frameMode', 'off')
+  const [login, setLogin] = useState<{ browsers: { id: string; name: string }[]; id: string; busy: boolean } | null>(null)
   const [audit, setAudit] = useState<{ running: boolean; results: Record<string, AuditResult> } | null>(null)
   const [linked, setLinked] = useStored('bp.linked', true)
   const [recents, setRecents] = useStored<string[]>('bp.recents', [])
@@ -251,6 +252,34 @@ export default function App() {
     showToast({ msg: `Saved ${r.count} full-page screenshots`, dir: r.dir })
   }
 
+  const errMsg = (err: any, fallback: string) =>
+    String(err?.message || fallback).replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
+  const browserName = login?.browsers.find((b) => b.id === login.id)?.name || 'browser'
+  const openLogin = async () => {
+    if (login) return setLogin(null)
+    const browsers = await window.breakpoint.loginBrowsers()
+    setLogin({ browsers, id: browsers[0]?.id || '', busy: false })
+  }
+  const bringBack = async () => {
+    if (!login) return
+    const name = browserName
+    setLogin({ ...login, busy: true })
+    try {
+      const n = await window.breakpoint.loginImport(login.id, current.current)
+      if (n) {
+        showToast({ msg: `Logged in: brought ${n} cookies back from ${name}` })
+        each((v) => v.reload())
+        setLogin(null)
+      } else {
+        showToast({ msg: `No login for this site found in ${name}. Log in there first.` })
+        setLogin((l) => l && { ...l, busy: false })
+      }
+    } catch (err) {
+      showToast({ msg: errMsg(err, 'Could not bring the login back') })
+      setLogin((l) => l && { ...l, busy: false })
+    }
+  }
+
   const togglePhone = async () => {
     if (phone) return setPhone({ ...phone, open: !phone.open })
     try {
@@ -271,7 +300,7 @@ export default function App() {
         url={mapUrl(d.id, url)}
         zoom={zoom}
         ownOrigin={origins[d.id]}
-        frames={showFrames}
+        frameMode={frameMode}
         onSetUrl={(input) => setDeviceUrl(d.id, input)}
         onDuplicate={POPOUT ? undefined : () => duplicate(d)}
         rotated={rot}
@@ -355,7 +384,39 @@ export default function App() {
           <ScanSearch size={16} />
           {auditTotal > 0 && <span>{auditTotal}</span>}
         </button>
-        <button className={showFrames ? 'on' : ''} title="Show device frames" onClick={() => setShowFrames(!showFrames)}><Frame size={16} /></button>
+        <button
+          className={frameMode !== 'off' ? 'on' : ''}
+          title="Device frames: off, browser, or home-screen app (notch and home bar over the page)"
+          onClick={() => setFrameMode((m) => (m === 'off' ? 'browser' : m === 'browser' ? 'home' : 'off'))}
+        >
+          <Frame size={16} />
+          {frameMode !== 'off' && <span>{frameMode === 'home' ? 'Home screen' : 'Browser'}</span>}
+        </button>
+        <div className="picker-wrap">
+          <button className={login ? 'on' : ''} title="Log in through your browser" onClick={openLogin}><LogIn size={16} /></button>
+          {login && (
+            <div className="picker login">
+              <h4>Log in through your browser</h4>
+              {login.browsers.length === 0 ? (
+                <p className="login-note">No Chrome, Brave, Arc or Edge found on this Mac.</p>
+              ) : (
+                <>
+                  <div className="login-browsers">
+                    {login.browsers.map((b) => (
+                      <button key={b.id} className={b.id === login.id ? 'chip on' : 'chip'} onClick={() => setLogin({ ...login, id: b.id })}>{b.name}</button>
+                    ))}
+                  </div>
+                  <p className="login-note"><b>1.</b> Open this site in your browser and log in as usual.</p>
+                  <button className="login-btn" onClick={() => window.breakpoint.loginOpen(login.id, current.current)}>Open in {browserName}</button>
+                  <p className="login-note"><b>2.</b> Come back and bring the login into Breakpoint. Your Mac will ask for your password to allow it.</p>
+                  <button className="login-btn primary" disabled={login.busy} onClick={bringBack}>
+                    {login.busy ? 'Bringing it back...' : "I'm logged in, bring it back"}
+                  </button>
+                </>
+              )}
+            </div>
+          )}
+        </div>
         <button title="Full-page screenshots of every device" onClick={captureAll}><Images size={16} /></button>
         <button className={phone ? 'on' : ''} title="Open on your phone" onClick={togglePhone}><Smartphone size={16} /></button>
         <div className="picker-wrap">

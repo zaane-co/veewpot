@@ -21,6 +21,10 @@ declare global {
       pending: () => Promise<{ url?: string; devices?: string[] }[]>
       popout: (info: { id: string; name: string; url: string; width: number; height: number }) => void
       setRecents: (list: string[]) => void
+      setSafeArea: (wcId: number, insets: { top: number; bottom: number } | null) => Promise<boolean>
+      loginBrowsers: () => Promise<{ id: string; name: string }[]>
+      loginOpen: (id: string, url: string) => Promise<void>
+      loginImport: (id: string, url: string) => Promise<number>
     }
   }
   interface WebviewTag extends HTMLElement {
@@ -48,6 +52,7 @@ declare module 'react' {
         preload?: string
         partition?: string
         useragent?: string
+        allowpopups?: string
       }
     }
   }

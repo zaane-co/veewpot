@@ -20,6 +20,27 @@ function frameFor(d: Device, rotated: boolean): FrameSpec | null {
   return rotated ? { kind: 'plain', pad: s.pad, radius: s.radius * 0.7, top: 0, bottom: 0, home: 0 } : { kind, ...s }
 }
 
+// Home-screen mode: how much of the screen the system UI covers (CSS px)
+type InsetKind = 'island' | 'classic' | 'punch' | 'tablet'
+const INSETS: Record<InsetKind, { top: number; bottom: number }> = {
+  island: { top: 59, bottom: 34 },
+  classic: { top: 20, bottom: 0 },
+  punch: { top: 30, bottom: 24 },
+  tablet: { top: 24, bottom: 20 },
+}
+
+function StatusBar({ kind, h, z, overlay }: { kind: FrameKind; h: number; z: number; overlay?: boolean }) {
+  const icon = Math.max(5, 13 * z)
+  return (
+    <div className={overlay ? 'status overlay' : 'status'} style={{ height: h * z, fontSize: Math.max(5, 13 * z), padding: `0 ${(kind === 'island' ? 30 : 16) * z}px` }}>
+      <span>9:41</span>
+      {kind === 'island' && <span className="island" style={{ width: 120 * z, height: 34 * z, top: (overlay ? 11 : 8) * z, borderRadius: 17 * z }} />}
+      {kind === 'punch' && <span className="punch" style={{ width: 12 * z, height: 12 * z }} />}
+      <span className="status-icons" style={{ gap: 4 * z }}><Signal size={icon} /><Wifi size={icon} /><BatteryFull size={icon} /></span>
+    </div>
+  )
+}
+
 function TopStrip({ f, z }: { f: FrameSpec; z: number }) {
   const icon = Math.max(5, 13 * z)
   const inner = (f.radius - f.pad) * z
@@ -30,14 +51,7 @@ function TopStrip({ f, z }: { f: FrameSpec; z: number }) {
       </div>
     )
   }
-  const status = (h: number) => (
-    <div className="status" style={{ height: h * z, fontSize: Math.max(5, 13 * z), padding: `0 ${(f.kind === 'island' ? 30 : 16) * z}px` }}>
-      <span>9:41</span>
-      {f.kind === 'island' && <span className="island" style={{ width: 120 * z, height: 34 * z, top: 8 * z, borderRadius: 17 * z }} />}
-      {f.kind === 'punch' && <span className="punch" style={{ width: 12 * z, height: 12 * z }} />}
-      <span className="status-icons" style={{ gap: 4 * z }}><Signal size={icon} /><Wifi size={icon} /><BatteryFull size={icon} /></span>
-    </div>
-  )
+  const status = (h: number) => <StatusBar kind={f.kind} h={h} z={z} />
   if (f.kind === 'classic') {
     return (
       <div className="chin" style={{ height: f.top * z }}>
@@ -74,7 +88,7 @@ interface Props {
   locked: boolean
   overflow?: Overflow | null
   ownOrigin?: string
-  frames?: boolean
+  frameMode?: 'off' | 'browser' | 'home'
   onSetUrl: (input: string) => void
   onDuplicate?: () => void
   onLock: () => void
@@ -99,7 +113,19 @@ export default function DeviceFrame(p: Props) {
   const act = (fn: () => void) => () => { setMenu(false); fn() }
   const [draft, setDraft] = useState('')
   const startEdit = () => { setDraft(ref.current?.getURL() || p.url); setEditing(true) }
-  const frame = p.frames ? frameFor(p.device, p.rotated) : null
+  const frame = p.frameMode && p.frameMode !== 'off' ? frameFor(p.device, p.rotated) : null
+  const home = p.frameMode === 'home' && !!frame && frame.kind in INSETS
+  const insetKind = home && frame ? (frame.kind as InsetKind) : null
+
+  // Tell the page about the notch / home bar, so env(safe-area-inset-*) works like on a real phone
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const apply = () => { try { window.breakpoint.setSafeArea(el.getWebContentsId(), insetKind ? INSETS[insetKind] : null) } catch {} }
+    apply()
+    el.addEventListener('dom-ready', apply)
+    return () => el.removeEventListener('dom-ready', apply)
+  }, [insetKind])
   const host = p.ownOrigin ? p.ownOrigin.replace(/^https?:\/\//, '') : ''
   const w = p.rotated ? p.device.height : p.device.width
   const h = p.rotated ? p.device.width : p.device.height
@@ -193,6 +219,7 @@ export default function DeviceFrame(p: Props) {
           ref={ref as any}
           src={initialUrl}
           partition="persist:breakpoint"
+          {...({ allowpopups: "true" } as object)}
           useragent={p.device.userAgent}
           preload={window.breakpoint.webviewPreload}
           style={{ width: w, height: h, transform: `scale(${p.zoom})` }}
@@ -200,6 +227,29 @@ export default function DeviceFrame(p: Props) {
       </div>
         )
         if (!frame) return screen
+        if (insetKind) {
+          const z = p.zoom
+          const inner = insetKind === 'classic' ? 0 : (frame.radius - frame.pad) * z
+          return (
+            <div className={`bezel bezel-${frame.kind}`} style={{ padding: frame.pad * z, borderRadius: frame.radius * z }}>
+              {insetKind === 'classic' && (
+                <div className="chin" style={{ height: 64 * z }}>
+                  <span className="speaker" style={{ width: 50 * z, height: 6 * z, borderRadius: 3 * z, marginTop: 30 * z }} />
+                </div>
+              )}
+              <div className="screen-wrap" style={{ borderRadius: inner }}>
+                {screen}
+                <div className="home-overlay">
+                  <StatusBar kind={frame.kind} h={INSETS[insetKind].top} z={z} overlay />
+                  {frame.home > 0 && (
+                    <span className="overlay-home" style={{ bottom: 8 * z, width: frame.home * z, height: Math.max(2, 5 * z), borderRadius: 3 * z }} />
+                  )}
+                </div>
+              </div>
+              {insetKind === 'classic' && <BottomStrip f={frame} z={z} />}
+            </div>
+          )
+        }
         return (
           <div className={`bezel bezel-${frame.kind}`} style={{ padding: frame.pad * p.zoom, borderRadius: frame.radius * p.zoom }}>
             {frame.top > 0 && <TopStrip f={frame} z={p.zoom} />}

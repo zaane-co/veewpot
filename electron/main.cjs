@@ -10,6 +10,7 @@ const { listServers, cachedServers } = require('./servers.cjs')
 const { openSource } = require('./source.cjs')
 const staticServer = require('./static.cjs')
 const phone = require('./phone.cjs')
+const browserLogin = require('./browser-login.cjs')
 
 const DEV_URL = process.env.VITE_DEV_URL
 const APP_DIR = path.join(__dirname, '..')
@@ -79,7 +80,14 @@ app.on('web-contents-created', (_e, contents) => {
     prefs.contextIsolation = true
   })
   if (contents.getType() === 'webview') {
-    contents.setWindowOpenHandler(({ url }) => { contents.loadURL(url); return { action: 'deny' } })
+    contents.setWindowOpenHandler(({ url, disposition }) => {
+      // Real popups (sign-in with Google etc.) open as a small window sharing the session
+      if (disposition === 'new-window') {
+        return { action: 'allow', overrideBrowserWindowOptions: { width: 520, height: 720, webPreferences: { partition: 'persist:breakpoint' } } }
+      }
+      contents.loadURL(url)
+      return { action: 'deny' }
+    })
   }
 })
 
@@ -193,6 +201,20 @@ ipcMain.handle('pick-folder', async (e) => {
   })
   return r.canceled ? null : staticServer.serve(r.filePaths[0])
 })
+ipcMain.handle('set-safe-area', async (_e, { wcId, insets }) => {
+  const wc = webContents.fromId(wcId)
+  if (!wc) return false
+  const dbg = wc.debugger
+  if (!insets && !dbg.isAttached()) return true
+  try {
+    if (!dbg.isAttached()) dbg.attach('1.3')
+    await dbg.sendCommand('Emulation.setSafeAreaInsetsOverride', { insets: insets ? { top: insets.top, bottom: insets.bottom, left: 0, right: 0 } : {} })
+    return true
+  } catch { return false }
+})
+ipcMain.handle('login-browsers', () => browserLogin.listBrowsers())
+ipcMain.handle('login-open', (_e, { id, url }) => browserLogin.openInBrowser(id, url))
+ipcMain.handle('login-import', (_e, { id, url }) => browserLogin.importCookies(id, url, (c) => bpSession().cookies.set(c)))
 ipcMain.handle('phone-start', (_e, url) => phone.start(url))
 ipcMain.handle('phone-stop', () => phone.stop())
 ipcMain.on('set-recents', (_e, list) => { recents = list })
@@ -256,6 +278,10 @@ function trayMenu() {
 }
 
 app.whenReady().then(() => {
+  // A plain Chrome user agent: some sign-in pages refuse anything that says Electron
+  const ua = app.userAgentFallback.replace(/\s(Electron|breakpoint)\/\S+/gi, '')
+  app.userAgentFallback = ua
+  bpSession().setUserAgent(ua)
   showMain()
   handleArgs(process.argv.slice(1))
   tray = new Tray(trayIcon())
