@@ -5,11 +5,25 @@ declare global {
     breakpoint: {
       webviewPreload: string
       saveScreenshot: (dataUrl: string, name: string) => Promise<string>
+      captureAll: (list: { wcId: number; name: string }[]) => Promise<{ dir: string; count: number }>
       revealFile: (file: string) => Promise<void>
+      startDrag: (file: string) => void
+      listServers: () => Promise<{ port: number; url: string; name: string; title: string }[]>
+      openSource: (pageUrl: string, hints: unknown[]) => Promise<{ ok: boolean; rel?: string; line?: number; reason?: string }>
+      pathForFile: (file: File) => string
+      servePath: (p: string) => Promise<string>
+      pickFolder: () => Promise<string | null>
+      phoneStart: (url: string) => Promise<{ url: string; qr: string }>
+      phoneStop: () => Promise<void>
+      hubSend: (msg: { channel: string; data: unknown }) => void
+      onHub: (cb: (msg: { from?: string; channel: string; data: any }) => void) => () => void
+      onOpen: (cb: (msg: { url?: string; devices?: string[] }) => void) => () => void
+      pending: () => Promise<{ url?: string; devices?: string[] }[]>
+      popout: (info: { id: string; name: string; url: string; width: number; height: number }) => void
+      setRecents: (list: string[]) => void
     }
   }
   interface WebviewTag extends HTMLElement {
-    src: string
     loadURL(url: string): Promise<void>
     getURL(): string
     reload(): void
@@ -22,7 +36,7 @@ declare global {
     isDevToolsOpened(): boolean
     closeDevTools(): void
     capturePage(): Promise<{ toDataURL(): string }>
-    setUserAgent(ua: string): void
+    getWebContentsId(): number
   }
 }
 
@@ -34,8 +48,6 @@ declare module 'react' {
         preload?: string
         partition?: string
         useragent?: string
-        allowpopups?: string
-        webpreferences?: string
       }
     }
   }

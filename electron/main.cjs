@@ -1,66 +1,230 @@
-const { app, BrowserWindow, ipcMain, dialog, shell, nativeImage } = require('electron')
+const {
+  app, BrowserWindow, ipcMain, dialog, shell, nativeImage, clipboard, globalShortcut,
+  Tray, Menu, screen, webContents,
+} = require('electron')
 const path = require('path')
 const fs = require('fs')
 const { pathToFileURL } = require('url')
+const { execFile } = require('child_process')
+const { listServers, cachedServers } = require('./servers.cjs')
+const { openSource } = require('./source.cjs')
+const staticServer = require('./static.cjs')
+const phone = require('./phone.cjs')
 
 const DEV_URL = process.env.VITE_DEV_URL
+const APP_DIR = path.join(__dirname, '..')
+const HOTKEY = 'Control+Shift+B'
+let mainWindow = null
+let tray = null
+let rendererReady = false
+let recents = []
+const pendingOpen = []
 
-function createWindow() {
+if (!app.requestSingleInstanceLock()) app.quit()
+app.on('second-instance', (_e, argv, cwd) => { showMain(); handleArgs(argv.slice(1), cwd) })
+
+// ---------- windows ----------
+function makeWindow({ width, height, hash, minWidth = 900, minHeight = 600 }) {
   const win = new BrowserWindow({
-    width: 1600,
-    height: 1000,
-    minWidth: 900,
-    minHeight: 600,
+    width, height, minWidth, minHeight,
     backgroundColor: '#0e0f12',
     titleBarStyle: 'hiddenInset',
     trafficLightPosition: { x: 14, y: 16 },
-    webPreferences: {
-      preload: path.join(__dirname, 'preload.cjs'),
-      webviewTag: true,
-      contextIsolation: true,
-      nodeIntegration: false,
-    },
+    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), webviewTag: true, contextIsolation: true, nodeIntegration: false },
   })
-  if (DEV_URL) win.loadURL(DEV_URL)
-  else win.loadFile(path.join(__dirname, '..', 'dist', 'index.html'))
-
-  // Links that try to open new windows go to the system browser
-  win.webContents.setWindowOpenHandler(({ url }) => {
-    shell.openExternal(url)
-    return { action: 'deny' }
-  })
+  if (DEV_URL) win.loadURL(DEV_URL + (hash ? '#' + hash : ''))
+  else win.loadFile(path.join(APP_DIR, 'dist', 'index.html'), hash ? { hash } : undefined)
+  win.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' } })
+  return win
 }
 
-// Lock down every webview: force our preload, no node
+function showMain() {
+  if (!mainWindow || mainWindow.isDestroyed()) {
+    mainWindow = makeWindow({ width: 1600, height: 1000 })
+    mainWindow.webContents.on('did-start-loading', () => { rendererReady = false })
+    mainWindow.on('closed', () => { mainWindow = null; rendererReady = false })
+  }
+  if (mainWindow.isMinimized()) mainWindow.restore()
+  mainWindow.show()
+  mainWindow.focus()
+}
+
+function openInApp(payload) {
+  if (mainWindow && rendererReady) mainWindow.webContents.send('bp-open', payload)
+  else pendingOpen.push(payload)
+}
+
+// ---------- command line: bp <url|port|folder> --devices a,b ----------
+async function handleArgs(args, cwd = process.cwd()) {
+  let devices = [], target = ''
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i]
+    if (a === '--devices' || a === '-d') { devices = (args[++i] || '').split(','); continue }
+    if (a.startsWith('--devices=')) { devices = a.slice(10).split(','); continue }
+    if (a.startsWith('-')) continue
+    if (/^\d+$/.test(a)) { target = `http://localhost:${a}`; continue }
+    const abs = path.resolve(cwd, a)
+    if (abs === APP_DIR || abs === process.execPath) continue
+    if (fs.existsSync(abs)) { try { target = await staticServer.serve(abs) } catch {} ; continue }
+    if (/^(https?:\/\/|localhost|127\.|[\w-]+(\.[\w-]+)+)/i.test(a)) target = a
+  }
+  if (target || devices.length) openInApp({ url: target, devices: devices.filter(Boolean) })
+}
+
+// ---------- every webview: our preload, no node ----------
 app.on('web-contents-created', (_e, contents) => {
-  contents.on('will-attach-webview', (_ev, webPreferences) => {
-    webPreferences.preload = path.join(__dirname, 'webview-preload.cjs')
-    webPreferences.nodeIntegration = false
-    webPreferences.contextIsolation = true
+  contents.on('will-attach-webview', (_ev, prefs) => {
+    prefs.preload = path.join(__dirname, 'webview-preload.cjs')
+    prefs.nodeIntegration = false
+    prefs.contextIsolation = true
   })
   if (contents.getType() === 'webview') {
-    contents.setWindowOpenHandler(({ url }) => {
-      contents.loadURL(url)
-      return { action: 'deny' }
-    })
+    contents.setWindowOpenHandler(({ url }) => { contents.loadURL(url); return { action: 'deny' } })
   }
 })
 
+// ---------- sync hub: windows <-> windows <-> phone ----------
+function broadcast(msg, except) {
+  for (const w of BrowserWindow.getAllWindows()) if (w.webContents !== except) w.webContents.send('hub', msg)
+}
+ipcMain.on('hub', (e, msg) => { broadcast(msg, e.sender); phone.forward(msg) })
+phone.onMessage((msg) => broadcast(msg))
+
+// ---------- screenshots ----------
+const stamp = () => new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)
+const safe = (s) => s.replace(/[^a-z0-9-_]+/gi, '_')
+function shotsDir() {
+  const dir = path.join(app.getPath('pictures'), 'Breakpoint')
+  fs.mkdirSync(dir, { recursive: true })
+  return dir
+}
+async function fullPage(wcId) {
+  const wc = webContents.fromId(wcId)
+  if (!wc) throw new Error('device gone')
+  const dbg = wc.debugger
+  const attach = !dbg.isAttached()
+  if (attach) dbg.attach('1.3')
+  try {
+    const { cssContentSize: s } = await dbg.sendCommand('Page.getLayoutMetrics')
+    const r = await dbg.sendCommand('Page.captureScreenshot', {
+      format: 'png', captureBeyondViewport: true,
+      clip: { x: 0, y: 0, width: Math.ceil(s.width), height: Math.min(Math.ceil(s.height), 16000), scale: 1 },
+    })
+    return Buffer.from(r.data, 'base64')
+  } finally {
+    if (attach) dbg.detach()
+  }
+}
+ipcMain.handle('save-screenshot', (_e, { dataUrl, name }) => {
+  const img = nativeImage.createFromDataURL(dataUrl)
+  clipboard.writeImage(img)
+  const file = path.join(shotsDir(), `${safe(name)}_${stamp()}.png`)
+  fs.writeFileSync(file, img.toPNG())
+  return file
+})
+ipcMain.handle('capture-all', async (_e, list) => {
+  const dir = path.join(shotsDir(), `full-pages_${stamp()}`)
+  fs.mkdirSync(dir, { recursive: true })
+  let count = 0
+  for (const { wcId, name } of list) {
+    try { fs.writeFileSync(path.join(dir, `${safe(name)}.png`), await fullPage(wcId)); count++ } catch (err) { console.error(err) }
+  }
+  return { dir, count }
+})
+ipcMain.on('start-drag', (e, file) => {
+  e.sender.startDrag({ file, icon: nativeImage.createFromPath(file).resize({ width: 96 }) })
+})
+ipcMain.handle('reveal-file', (_e, file) => {
+  if (fs.existsSync(file) && fs.statSync(file).isDirectory()) shell.openPath(file)
+  else shell.showItemInFolder(file)
+})
+
+// ---------- servers, source, folders, phone ----------
+const selfPorts = () => [staticServer.port(), phone.port(), DEV_URL ? +new URL(DEV_URL).port : 0].filter(Boolean)
+ipcMain.handle('list-servers', () => listServers(selfPorts()))
+ipcMain.handle('open-source', (e, { pageUrl, hints }) => openSource({
+  pageUrl, hints, staticRoot: staticServer.root(), staticPort: staticServer.port(),
+  servers: cachedServers(), win: BrowserWindow.fromWebContents(e.sender),
+}))
+ipcMain.handle('serve-path', (_e, p) => staticServer.serve(p))
+ipcMain.handle('pick-folder', async (e) => {
+  const r = await dialog.showOpenDialog(BrowserWindow.fromWebContents(e.sender), {
+    title: 'Preview a folder or HTML file', properties: ['openDirectory', 'openFile'],
+  })
+  return r.canceled ? null : staticServer.serve(r.filePaths[0])
+})
+ipcMain.handle('phone-start', (_e, url) => phone.start(url))
+ipcMain.handle('phone-stop', () => phone.stop())
+ipcMain.on('set-recents', (_e, list) => { recents = list })
+ipcMain.handle('bp-pending', () => { rendererReady = true; return pendingOpen.splice(0) })
 ipcMain.on('get-webview-preload', (e) => {
   e.returnValue = pathToFileURL(path.join(__dirname, 'webview-preload.cjs')).toString()
 })
 
-ipcMain.handle('save-screenshot', async (_e, { dataUrl, name }) => {
-  const dir = path.join(app.getPath('pictures'), 'Breakpoint')
-  fs.mkdirSync(dir, { recursive: true })
-  const stamp = new Date().toISOString().replace(/[:.]/g, '-')
-  const file = path.join(dir, `${name.replace(/[^a-z0-9-_]+/gi, '_')}_${stamp}.png`)
-  fs.writeFileSync(file, nativeImage.createFromDataURL(dataUrl).toPNG())
-  return file
+// ---------- pop a device out into its own window ----------
+ipcMain.on('popout', (_e, { id, name, url, width, height }) => {
+  const wa = screen.getPrimaryDisplay().workAreaSize
+  const zoom = Math.min(1, (wa.height - 140) / height, (wa.width - 80) / width)
+  const hash = new URLSearchParams({ popout: id, url, zoom: String(+zoom.toFixed(3)) }).toString()
+  const w = makeWindow({ width: Math.max(260, Math.round(width * zoom) + 48), height: Math.round(height * zoom) + 112, hash, minWidth: 200, minHeight: 200 })
+  w.setTitle(name)
 })
 
-ipcMain.handle('reveal-file', (_e, file) => shell.showItemInFolder(file))
+// ---------- grab the URL from the browser you're looking at ----------
+const osa = (script) => new Promise((r) => execFile('osascript', ['-e', script], { timeout: 3000 }, (_e, out) => r((out || '').trim())))
+async function frontBrowserUrl() {
+  const front = await osa('tell application "System Events" to get name of first application process whose frontmost is true')
+  if (front === 'Safari') return osa('tell application "Safari" to get URL of front document')
+  if (['Google Chrome', 'Brave Browser', 'Arc', 'Microsoft Edge', 'Chromium', 'Vivaldi', 'Opera'].includes(front)) {
+    return osa(`tell application "${front}" to get URL of active tab of front window`)
+  }
+  return ''
+}
+async function grabFromBrowser() {
+  const url = await frontBrowserUrl()
+  showMain()
+  if (/^https?:/.test(url)) openInApp({ url })
+}
 
-app.whenReady().then(createWindow)
+// ---------- menu bar icon ----------
+function trayIcon() {
+  const W = 36, H = 36, buf = Buffer.alloc(W * H * 4)
+  const px = (x, y) => { const i = (y * W + x) * 4; buf[i + 3] = 255 }
+  for (let y = 4; y < 32; y++) for (let x = 10; x < 26; x++) {
+    const corner = (x < 11 || x > 24) && (y < 5 || y > 30)
+    if (!corner && (x < 12 || x > 23 || y < 6 || y > 29)) px(x, y)
+  }
+  for (let y = 25; y < 28; y++) for (let x = 16; x < 20; x++) px(x, y)
+  const img = nativeImage.createFromBitmap(buf, { width: W, height: H, scaleFactor: 2 })
+  img.setTemplateImage(true)
+  return img
+}
+function trayMenu() {
+  const servers = cachedServers()
+  const go = (url) => () => { showMain(); openInApp({ url }) }
+  return Menu.buildFromTemplate([
+    { label: 'Open Breakpoint', click: showMain },
+    { label: 'Preview current browser tab', accelerator: HOTKEY, click: grabFromBrowser },
+    { type: 'separator' },
+    { label: 'Local servers', enabled: false },
+    ...(servers.length ? servers.map((s) => ({ label: `${s.name}   :${s.port}`, click: go(s.url) })) : [{ label: 'None running', enabled: false }]),
+    ...(recents.length ? [{ type: 'separator' }, { label: 'Recent', enabled: false },
+      ...recents.slice(0, 8).map((u) => ({ label: u.replace(/^https?:\/\//, '').slice(0, 48), click: go(u) }))] : []),
+    { type: 'separator' },
+    { label: 'Quit Breakpoint', role: 'quit' },
+  ])
+}
+
+app.whenReady().then(() => {
+  showMain()
+  handleArgs(process.argv.slice(1))
+  tray = new Tray(trayIcon())
+  tray.setToolTip('Breakpoint')
+  const pop = async () => { await listServers(selfPorts()).catch(() => {}); tray.popUpContextMenu(trayMenu()) }
+  tray.on('click', pop)
+  tray.on('right-click', pop)
+  globalShortcut.register(HOTKEY, grabFromBrowser)
+})
+app.on('will-quit', () => globalShortcut.unregisterAll())
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit() })
-app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow() })
+app.on('activate', () => { if (!mainWindow) showMain() })

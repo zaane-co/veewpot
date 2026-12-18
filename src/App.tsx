@@ -1,100 +1,280 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowLeft, ArrowRight, Lock, LockOpen, MonitorSmartphone, Plus, RefreshCw, ZoomIn, ZoomOut } from 'lucide-react'
-import DeviceFrame from './DeviceFrame'
+import {
+  ArrowLeft, ArrowRight, FolderOpen, Images, Lock, LockOpen, MonitorSmartphone, Plus, RefreshCw,
+  Smartphone, X, ZoomIn, ZoomOut,
+} from 'lucide-react'
+import DeviceFrame, { type Overflow } from './DeviceFrame'
 import { DEFAULT_ENABLED, PRESETS, type Device } from './devices'
+
+const HASH = new URLSearchParams(location.hash.slice(1))
+const POPOUT = HASH.get('popout')
+const RELAY: Record<string, string> = { 'bp-scroll': 'bp-scroll-to', 'bp-click': 'bp-click-at', 'bp-input': 'bp-input-set' }
 
 function load<T>(key: string, fallback: T): T {
   try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback } catch { return fallback }
 }
-function useStored<T>(key: string, fallback: T) {
-  const [v, setV] = useState<T>(() => load(key, fallback))
-  useEffect(() => { localStorage.setItem(key, JSON.stringify(v)) }, [key, v])
+function useStored<T>(key: string, fallback: T, initial?: T) {
+  const [v, setV] = useState<T>(() => (initial !== undefined ? initial : load(key, fallback)))
+  useEffect(() => { if (!POPOUT) localStorage.setItem(key, JSON.stringify(v)) }, [key, v])
   return [v, setV] as const
 }
 function normalize(input: string) {
   const s = input.trim()
   if (!s) return ''
+  if (/^\d+$/.test(s)) return 'http://localhost:' + s
+  if (/^:\d+/.test(s)) return 'http://localhost' + s
   if (/^[a-z]+:\/\//i.test(s)) return s
   if (/^(localhost|127\.|\d+\.\d+\.\d+\.\d+)/.test(s)) return 'http://' + s
   return 'https://' + s
 }
+const portOf = (u: string) => {
+  try { const x = new URL(u); return /^(localhost|127\.0\.0\.1)$/.test(x.hostname) ? Number(x.port) : 0 } catch { return 0 }
+}
+
+interface Server { port: number; url: string; name: string; title: string }
+interface Toast { msg: string; file?: string; thumb?: string; dir?: string }
 
 export default function App() {
-  const [url, setUrl] = useStored('bp.url', 'https://example.com')
+  const [url, setUrl] = useStored('bp.url', 'https://example.com', POPOUT ? HASH.get('url') ?? undefined : undefined)
   const [address, setAddress] = useState(url)
-  const [zoom, setZoom] = useStored('bp.zoom', 0.5)
+  const [zoom, setZoom] = useStored('bp.zoom', 0.5, POPOUT ? Number(HASH.get('zoom') || 1) : undefined)
   const [enabled, setEnabled] = useStored<string[]>('bp.enabled', DEFAULT_ENABLED)
   const [custom, setCustom] = useStored<Device[]>('bp.custom', [])
   const [rotated, setRotated] = useStored<Record<string, boolean>>('bp.rotated', {})
-  const [linked, setLinked] = useStored('bp.linked', true)
   const [locked, setLocked] = useStored<Record<string, boolean>>('bp.locked', {})
+  const [linked, setLinked] = useStored('bp.linked', true)
+  const [recents, setRecents] = useStored<string[]>('bp.recents', [])
   const [picker, setPicker] = useState(false)
-  const [toast, setToast] = useState<{ msg: string; file?: string } | null>(null)
+  const [toast, setToast] = useState<Toast | null>(null)
+  const [servers, setServers] = useState<Server[]>([])
+  const [overflow, setOverflow] = useState<Record<string, Overflow | null>>({})
+  const [phone, setPhone] = useState<{ url: string; qr: string; open: boolean } | null>(null)
+  const [dragging, setDragging] = useState(false)
   const views = useRef(new Map<string, WebviewTag>())
   const current = useRef(url)
+  const toastTimer = useRef(0)
+  const lastNotice = useRef(0)
+  const dragDepth = useRef(0)
 
   const all = [...PRESETS, ...custom]
-  const shown = all.filter((d) => enabled.includes(d.id))
+  const shown = POPOUT ? all.filter((d) => d.id === POPOUT) : all.filter((d) => enabled.includes(d.id))
 
+  const showToast = (t: Toast) => {
+    setToast(t)
+    clearTimeout(toastTimer.current)
+    toastTimer.current = window.setTimeout(() => setToast(null), 5000)
+  }
   const register = useCallback((id: string, el: WebviewTag | null) => {
     el ? views.current.set(id, el) : views.current.delete(id)
   }, [])
 
-  const navigateAll = (target: string, except?: string, skipLocked = false) => {
+  const relayLocal = (channel: string, data: unknown, except?: string) =>
+    views.current.forEach((v, id) => { if (id !== except && !locked[id]) v.send(channel, data) })
+
+  const navigateAll = (target: string, opts: { except?: string; skipLocked?: boolean; broadcast?: boolean } = {}) => {
     current.current = target
     setUrl(target)
     setAddress(target)
+    if (!POPOUT) setRecents((r) => [target, ...r.filter((x) => x !== target)].slice(0, 10))
     views.current.forEach((v, id) => {
-      if (id === except || (skipLocked && locked[id])) return
+      if (id === opts.except || (opts.skipLocked && locked[id])) return
       if (v.getURL() !== target) v.loadURL(target).catch(() => {})
     })
+    if (opts.broadcast !== false) window.breakpoint.hubSend({ channel: 'bp-nav', data: { url: target } })
+  }
+
+  const openSource = async ({ pageUrl, hints }: { pageUrl: string; hints: unknown[] }) => {
+    showToast({ msg: 'Finding the source...' })
+    try {
+      const r = await window.breakpoint.openSource(pageUrl, hints)
+      showToast({ msg: r.ok ? `Opened ${r.rel}:${r.line} in VS Code` : r.reason || 'Not found' })
+    } catch { showToast({ msg: 'Could not open the source' }) }
+  }
+
+  const onOverflow = (from: string, data: Overflow | null) => {
+    const was = overflow[from]
+    setOverflow((o) => ({ ...o, [from]: data }))
+    if (data && !was && !document.hasFocus() && Date.now() - lastNotice.current > 8000) {
+      lastNotice.current = Date.now()
+      const name = all.find((d) => d.id === from)?.name ?? from
+      new Notification('Layout overflow', { body: `${name}: the page is ${data.px}px wider than the screen` })
+    }
   }
 
   const onMessage = (from: string, channel: string, data: any) => {
-    const relay = (ch: string) => views.current.forEach((v, id) => id !== from && !locked[id] && v.send(ch, data))
-    if (!linked || locked[from]) return
-    if (channel === 'bp-scroll') relay('bp-scroll-to')
-    if (channel === 'bp-click') relay('bp-click-at')
-    if (channel === 'bp-input') relay('bp-input-set')
+    if (channel === 'bp-overflow') return onOverflow(from, data)
+    if (channel === 'bp-source') return openSource(data)
+    const to = RELAY[channel]
+    if (!to || !linked || locked[from]) return
+    relayLocal(to, data, from)
+    window.breakpoint.hubSend({ channel, data })
   }
 
   const onNavigate = (from: string, to: string) => {
-    if (!linked || locked[from]) return
-    if (to === current.current) return
-    navigateAll(to, from, true)
+    if (!linked || locked[from] || to === current.current) return
+    navigateAll(to, { except: from, skipLocked: true })
   }
 
-  const showToast = (msg: string, file?: string) => {
-    setToast({ msg, file })
-    setTimeout(() => setToast(null), 4000)
+  const onHub = (msg: { channel: string; data: any }) => {
+    if (!linked) return
+    const to = RELAY[msg.channel]
+    if (to) return relayLocal(to, msg.data)
+    if (msg.channel === 'bp-nav' && msg.data?.url && msg.data.url !== current.current) {
+      navigateAll(msg.data.url, { skipLocked: true, broadcast: false })
+    }
   }
+
+  const onOpen = ({ url: u, devices }: { url?: string; devices?: string[] }) => {
+    if (devices?.length) {
+      const toks = devices.map((t) => t.toLowerCase().trim().replace(/\s+/g, '-'))
+      const ids = all.filter((d) => toks.some((t) => d.id.includes(t))).map((d) => d.id)
+      if (ids.length) setEnabled(ids)
+    }
+    const t = u && normalize(u)
+    if (t) setTimeout(() => navigateAll(t), 50)
+  }
+
+  const live = useRef({ onHub, onOpen })
+  live.current = { onHub, onOpen }
+
+  useEffect(() => {
+    const offHub = window.breakpoint.onHub((m) => live.current.onHub(m))
+    if (POPOUT) return offHub
+    const offOpen = window.breakpoint.onOpen((m) => live.current.onOpen(m))
+    window.breakpoint.pending().then((list) => list.forEach((m) => live.current.onOpen(m)))
+    let alive = true
+    const tick = () => window.breakpoint.listServers().then((s) => alive && setServers(s)).catch(() => {})
+    tick()
+    const t = setInterval(tick, 5000)
+    return () => { alive = false; clearInterval(t); offHub(); offOpen() }
+  }, [])
+  useEffect(() => { if (!POPOUT) window.breakpoint.setRecents(recents) }, [recents])
 
   const each = (fn: (v: WebviewTag) => void) => views.current.forEach(fn)
-  const toggle = (id: string) =>
-    setEnabled((e) => (e.includes(id) ? e.filter((x) => x !== id) : [...e, id]))
+  const toggle = (id: string) => setEnabled((e) => (e.includes(id) ? e.filter((x) => x !== id) : [...e, id]))
 
   const addCustom = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     const f = new FormData(e.currentTarget)
     const width = Number(f.get('w')), height = Number(f.get('h'))
-    const name = String(f.get('name') || `${width} x ${height}`)
     if (!width || !height) return
+    const name = String(f.get('name') || `${width} x ${height}`)
     const d: Device = { id: 'custom-' + Date.now(), name, width, height, kind: width < 600 ? 'phone' : 'desktop', custom: true }
     setCustom((c) => [...c, d])
     setEnabled((en) => [...en, d.id])
     e.currentTarget.reset()
   }
 
+  const openPath = async (p: string, label: string) => {
+    try { navigateAll(await window.breakpoint.servePath(p)); showToast({ msg: `Previewing ${label} with live reload` }) }
+    catch { showToast({ msg: 'Could not open that file' }) }
+  }
+  const pickFolder = async () => {
+    const u = await window.breakpoint.pickFolder()
+    if (u) { navigateAll(u); showToast({ msg: 'Previewing folder with live reload' }) }
+  }
+  const onDrop = (e: React.DragEvent) => {
+    e.preventDefault()
+    dragDepth.current = 0
+    setDragging(false)
+    const f = e.dataTransfer.files[0]
+    if (f) return openPath(window.breakpoint.pathForFile(f), f.name)
+    const link = e.dataTransfer.getData('text/uri-list') || e.dataTransfer.getData('text/plain')
+    const t = link && normalize(link.split('\n')[0])
+    if (t) navigateAll(t)
+  }
+
+  const captureAll = async () => {
+    showToast({ msg: `Capturing ${shown.length} full pages...` })
+    const list = shown.flatMap((d) => {
+      const v = views.current.get(d.id)
+      return v ? [{ name: d.name, wcId: v.getWebContentsId() }] : []
+    })
+    const r = await window.breakpoint.captureAll(list)
+    showToast({ msg: `Saved ${r.count} full-page screenshots`, dir: r.dir })
+  }
+
+  const togglePhone = async () => {
+    if (phone) return setPhone({ ...phone, open: !phone.open })
+    try {
+      const r = await window.breakpoint.phoneStart(current.current)
+      setPhone({ ...r, open: true })
+    } catch (err: any) {
+      showToast({ msg: String(err?.message || 'Could not start phone preview').replace(/^Error invoking remote method '[^']+': (Error: )?/, '') })
+    }
+  }
+  const stopPhone = async () => { await window.breakpoint.phoneStop(); setPhone(null) }
+
+  const frames = shown.map((d) => {
+    const rot = !!rotated[d.id]
+    return (
+      <DeviceFrame
+        key={d.id}
+        device={d}
+        url={url}
+        zoom={zoom}
+        rotated={rot}
+        locked={!!locked[d.id]}
+        overflow={overflow[d.id]}
+        onLock={() => setLocked((l) => ({ ...l, [d.id]: !l[d.id] }))}
+        onRotate={() => setRotated((r) => ({ ...r, [d.id]: !r[d.id] }))}
+        onHide={POPOUT ? undefined : () => toggle(d.id)}
+        onPopout={POPOUT ? undefined : () => window.breakpoint.popout({
+          id: d.id, name: d.name, url: views.current.get(d.id)?.getURL() || url,
+          width: rot ? d.height : d.width, height: rot ? d.width : d.height,
+        })}
+        register={register}
+        onMessage={onMessage}
+        onNavigate={onNavigate}
+        onShot={(name, file, thumb) => showToast({ msg: `${name} saved and copied`, file, thumb })}
+      />
+    )
+  })
+
+  const toastEl = toast && (
+    <div className="toast">
+      {toast.thumb && (
+        <img
+          className="toast-thumb" src={toast.thumb} draggable title="Drag into any app"
+          onDragStart={(e) => { e.preventDefault(); window.breakpoint.startDrag(toast.file!) }}
+        />
+      )}
+      <span>{toast.msg}</span>
+      {(toast.file || toast.dir) && (
+        <button className="link" onClick={() => window.breakpoint.revealFile((toast.file || toast.dir)!)}>Show in Finder</button>
+      )}
+    </div>
+  )
+
+  if (POPOUT) {
+    return (
+      <div className="app">
+        <div className="pop-bar">{shown[0]?.name}</div>
+        <main className="canvas center">{frames}</main>
+        {toastEl}
+      </div>
+    )
+  }
+
+  const activePort = portOf(url)
+
   return (
-    <div className="app">
+    <div
+      className="app"
+      onDragEnter={(e) => { e.preventDefault(); dragDepth.current++; setDragging(true) }}
+      onDragOver={(e) => e.preventDefault()}
+      onDragLeave={() => { dragDepth.current = Math.max(0, dragDepth.current - 1); if (!dragDepth.current) setDragging(false) }}
+      onDrop={onDrop}
+    >
       <header className="toolbar">
         <div className="drag-space" />
         <button title="Back" onClick={() => each((v) => v.canGoBack() && v.goBack())}><ArrowLeft size={16} /></button>
         <button title="Forward" onClick={() => each((v) => v.canGoForward() && v.goForward())}><ArrowRight size={16} /></button>
         <button title="Reload all" onClick={() => each((v) => v.reload())}><RefreshCw size={16} /></button>
         <form className="address" onSubmit={(e) => { e.preventDefault(); const t = normalize(address); if (t) navigateAll(t) }}>
-          <input value={address} onChange={(e) => setAddress(e.target.value)} spellCheck={false} placeholder="Enter a URL or localhost:3000" />
+          <input value={address} onChange={(e) => setAddress(e.target.value)} spellCheck={false} placeholder="Enter a URL, a port like 3000, or drop a folder" />
         </form>
+        <button title="Preview a folder or HTML file" onClick={pickFolder}><FolderOpen size={16} /></button>
         <div className="group">
           <button title="Zoom out" onClick={() => setZoom((z) => Math.max(0.2, +(z - 0.1).toFixed(2)))}><ZoomOut size={16} /></button>
           <span className="zoom-label">{Math.round(zoom * 100)}%</span>
@@ -108,6 +288,8 @@ export default function App() {
           {linked ? <Lock size={16} /> : <LockOpen size={16} />}
           <span>{linked ? 'Locked' : 'Unlocked'}</span>
         </button>
+        <button title="Full-page screenshots of every device" onClick={captureAll}><Images size={16} /></button>
+        <button className={phone ? 'on' : ''} title="Open on your phone" onClick={togglePhone}><Smartphone size={16} /></button>
         <div className="picker-wrap">
           <button className={picker ? 'on' : ''} title="Devices" onClick={() => setPicker(!picker)}><MonitorSmartphone size={16} /><span>{shown.length}</span></button>
           {picker && (
@@ -133,33 +315,43 @@ export default function App() {
         </div>
       </header>
 
-      <main className="canvas" onClick={() => picker && setPicker(false)}>
-        {shown.length === 0 && <div className="empty">No devices selected. Pick some from the devices menu.</div>}
-        {shown.map((d) => (
-          <DeviceFrame
-            key={d.id}
-            device={d}
-            url={url}
-            zoom={zoom}
-            rotated={!!rotated[d.id]}
-            locked={!!locked[d.id]}
-            onLock={() => setLocked((l) => ({ ...l, [d.id]: !l[d.id] }))}
-            onRotate={() => setRotated((r) => ({ ...r, [d.id]: !r[d.id] }))}
-            onHide={() => toggle(d.id)}
-            register={register}
-            onMessage={onMessage}
-            onNavigate={onNavigate}
-            onToast={showToast}
-          />
-        ))}
-      </main>
-
-      {toast && (
-        <div className="toast">
-          {toast.msg}
-          {toast.file && <button className="link" onClick={() => window.breakpoint.revealFile(toast.file!)}>Show in Finder</button>}
+      {servers.length > 0 && (
+        <div className="servers">
+          <span className="servers-label">Running locally</span>
+          {servers.map((s) => (
+            <button key={s.port} className={s.port === activePort ? 'chip on' : 'chip'} title={s.title || s.url} onClick={() => navigateAll(s.url)}>
+              <span className="dot" />{s.name}<span className="chip-port">:{s.port}</span>
+            </button>
+          ))}
         </div>
       )}
+
+      <main className="canvas" onClick={() => picker && setPicker(false)}>
+        {shown.length === 0 && <div className="empty">No devices selected. Pick some from the devices menu.</div>}
+        {frames}
+      </main>
+
+      {dragging && <div className="drop">Drop a folder or HTML file to preview it with live reload</div>}
+
+      {phone?.open && (
+        <div className="modal-back" onClick={() => setPhone({ ...phone, open: false })}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-head">
+              <h3>Open on your phone</h3>
+              <button onClick={() => setPhone({ ...phone, open: false })}><X size={16} /></button>
+            </div>
+            <img className="qr" src={phone.qr} alt="QR code" />
+            <p className="modal-url">{phone.url}</p>
+            <p className="modal-note">
+              Scan with your phone camera. Your phone and this Mac need to be on the same Wi-Fi.
+              While the toolbar lock is on, scrolling, taps, typing and page changes sync both ways.
+            </p>
+            <button className="danger" onClick={stopPhone}>Stop phone preview</button>
+          </div>
+        </div>
+      )}
+
+      {toastEl}
     </div>
   )
 }
