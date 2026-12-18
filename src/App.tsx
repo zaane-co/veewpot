@@ -5,6 +5,7 @@ import {
 } from 'lucide-react'
 import DeviceFrame, { type Overflow } from './DeviceFrame'
 import { DEFAULT_ENABLED, PRESETS, type Device } from './devices'
+import { buildSheet, type SheetItem, type SheetOptions } from './sheet'
 
 const HASH = new URLSearchParams(location.hash.slice(1))
 const POPOUT = HASH.get('popout')
@@ -65,6 +66,9 @@ export default function App() {
   const toastTimer = useRef(0)
   const lastNotice = useRef(0)
   const dragDepth = useRef(0)
+  const historyUntil = useRef(0)
+  const [shotMenu, setShotMenu] = useState(false)
+  const [sheet, setSheet] = useState<{ items: SheetItem[]; opts: SheetOptions; preview: string; busy: boolean } | null>(null)
 
   const all = [...PRESETS, ...custom]
   const shown = POPOUT
@@ -141,6 +145,16 @@ export default function App() {
 
   const onNavigate = (from: string, to: string) => {
     const main = toMain(from, to)
+    // Back / forward: every device walks its own history, so don't re-sync them
+    if (Date.now() < historyUntil.current) {
+      if (main !== current.current) {
+        current.current = main
+        setUrl(main)
+        setAddress(main)
+        window.breakpoint.hubSend({ channel: 'bp-nav', data: { url: main } })
+      }
+      return
+    }
     if (!linked || locked[from] || main === current.current) return
     navigateAll(main, { except: from, skipLocked: true })
   }
@@ -242,7 +256,46 @@ export default function App() {
     setTimeout(() => setAudit((a) => a && { ...a, running: false }), 3000)
   }
 
+  const stepHistory = (dir: 'back' | 'forward') => {
+    historyUntil.current = Date.now() + 1500
+    views.current.forEach((v, id) => {
+      if (linked && locked[id]) return
+      if (dir === 'back') { if (v.canGoBack()) v.goBack() } else if (v.canGoForward()) v.goForward()
+    })
+  }
+
+  const SHEET_BGS = ['#0e0f12', '#f2f3f5', '#4f7cff', '#ffffff']
+  const openSheet = async () => {
+    setShotMenu(false)
+    showToast({ msg: 'Capturing devices...' })
+    const items: SheetItem[] = []
+    for (const d of shown) {
+      const v = views.current.get(d.id)
+      if (v) items.push({ device: d, rotated: !!rotated[d.id], dataUrl: (await v.capturePage()).toDataURL() })
+    }
+    let title = ''
+    try { title = new URL(current.current).host } catch {}
+    const opts: SheetOptions = { bg: SHEET_BGS[0], frames: true, labels: true, title }
+    setToast(null)
+    setSheet({ items, opts, preview: await buildSheet(items, opts), busy: false })
+  }
+  const updateSheet = async (patch: Partial<SheetOptions>) => {
+    if (!sheet) return
+    const opts = { ...sheet.opts, ...patch }
+    setSheet({ ...sheet, opts })
+    const preview = await buildSheet(sheet.items, opts)
+    setSheet((s) => s && { ...s, opts, preview })
+  }
+  const saveSheet = async () => {
+    if (!sheet) return
+    setSheet({ ...sheet, busy: true })
+    const file = await window.breakpoint.saveScreenshot(sheet.preview, `sheet_${sheet.opts.title || 'breakpoint'}`)
+    setSheet(null)
+    showToast({ msg: 'Screenshot sheet saved and copied', file, thumb: sheet.preview })
+  }
+
   const captureAll = async () => {
+    setShotMenu(false)
     showToast({ msg: `Capturing ${shown.length} full pages...` })
     const list = shown.flatMap((d) => {
       const v = views.current.get(d.id)
@@ -360,8 +413,8 @@ export default function App() {
     >
       <header className="toolbar">
         <div className="drag-space" />
-        <button title="Back" onClick={() => each((v) => v.canGoBack() && v.goBack())}><ArrowLeft size={16} /></button>
-        <button title="Forward" onClick={() => each((v) => v.canGoForward() && v.goForward())}><ArrowRight size={16} /></button>
+        <button title="Back" onClick={() => stepHistory('back')}><ArrowLeft size={16} /></button>
+        <button title="Forward" onClick={() => stepHistory('forward')}><ArrowRight size={16} /></button>
         <button title="Reload all" onClick={() => each((v) => v.reload())}><RefreshCw size={16} /></button>
         <form className="address" onSubmit={(e) => { e.preventDefault(); const t = normalize(address); if (t) navigateAll(t) }}>
           <input value={address} onChange={(e) => setAddress(e.target.value)} spellCheck={false} placeholder="Enter a URL, a port like 3000, or drop a folder" />
@@ -417,7 +470,15 @@ export default function App() {
             </div>
           )}
         </div>
-        <button title="Full-page screenshots of every device" onClick={captureAll}><Images size={16} /></button>
+        <div className="picker-wrap">
+          <button className={shotMenu ? 'on' : ''} title="Screenshots" onClick={() => setShotMenu(!shotMenu)}><Images size={16} /></button>
+          {shotMenu && (
+            <div className="picker shot-menu">
+              <button onClick={openSheet}><b>Screenshot sheet</b><span>Every device framed on one image</span></button>
+              <button onClick={captureAll}><b>Full-page screenshots</b><span>One full-length PNG per device</span></button>
+            </div>
+          )}
+        </div>
         <button className={phone ? 'on' : ''} title="Open on your phone" onClick={togglePhone}><Smartphone size={16} /></button>
         <div className="picker-wrap">
           <button className={picker ? 'on' : ''} title="Devices" onClick={() => setPicker(!picker)}><MonitorSmartphone size={16} /><span>{shown.length}</span></button>
@@ -488,6 +549,36 @@ export default function App() {
             )
           })}
         </aside>
+      )}
+
+      {sheet && (
+        <div className="modal-back" onClick={() => !sheet.busy && setSheet(null)}>
+          <div className="sheet-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="sheet-preview"><img src={sheet.preview} alt="Screenshot sheet preview" /></div>
+            <div className="sheet-side">
+              <div className="modal-head">
+                <h3>Screenshot sheet</h3>
+                <button onClick={() => setSheet(null)}><X size={16} /></button>
+              </div>
+              <label className="sheet-field">
+                <span>Title</span>
+                <input value={sheet.opts.title} placeholder="Optional" onChange={(e) => updateSheet({ title: e.target.value })} />
+              </label>
+              <div className="sheet-field">
+                <span>Background</span>
+                <div className="swatches">
+                  {SHEET_BGS.map((c) => (
+                    <button key={c} className={c === sheet.opts.bg ? 'swatch on' : 'swatch'} style={{ background: c }} onClick={() => updateSheet({ bg: c })} />
+                  ))}
+                </div>
+              </div>
+              <label className="sheet-check"><input type="checkbox" checked={sheet.opts.frames} onChange={(e) => updateSheet({ frames: e.target.checked })} />Device frames</label>
+              <label className="sheet-check"><input type="checkbox" checked={sheet.opts.labels} onChange={(e) => updateSheet({ labels: e.target.checked })} />Device names</label>
+              <button className="login-btn primary sheet-save" disabled={sheet.busy} onClick={saveSheet}>{sheet.busy ? 'Saving...' : 'Save and copy'}</button>
+              <p className="login-note">Saved to Pictures/Breakpoint and copied, ready to paste into Slack, Figma or an email.</p>
+            </div>
+          </div>
+        </div>
       )}
 
       {dragging && <div className="drop">Drop a folder or HTML file to preview it with live reload</div>}

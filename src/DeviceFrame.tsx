@@ -5,15 +5,15 @@ import type { Device } from './devices'
 export interface Overflow { px: number; selector: string }
 
 // Device frames, drawn in CSS (sizes in CSS px at 100% zoom)
-type FrameKind = 'island' | 'classic' | 'punch' | 'tablet' | 'window' | 'plain'
-interface FrameSpec { kind: FrameKind; pad: number; radius: number; top: number; bottom: number; home: number }
+export type FrameKind = 'island' | 'classic' | 'punch' | 'tablet' | 'window' | 'plain'
+export interface FrameSpec { kind: FrameKind; pad: number; radius: number; top: number; bottom: number; home: number }
 const SPEC: Record<'island' | 'classic' | 'punch' | 'tablet', Omit<FrameSpec, 'kind'>> = {
   island: { pad: 12, radius: 56, top: 50, bottom: 30, home: 134 },
   classic: { pad: 14, radius: 48, top: 84, bottom: 84, home: 0 },
   punch: { pad: 10, radius: 44, top: 30, bottom: 26, home: 96 },
   tablet: { pad: 20, radius: 36, top: 26, bottom: 22, home: 160 },
 }
-function frameFor(d: Device, rotated: boolean): FrameSpec | null {
+export function frameFor(d: Device, rotated: boolean): FrameSpec | null {
   if (d.kind === 'laptop' || d.kind === 'desktop') return { kind: 'window', pad: 0, radius: 10, top: 30, bottom: 0, home: 0 }
   const kind = d.frame ?? (d.kind === 'tablet' ? 'tablet' : 'island')
   const s = SPEC[kind]
