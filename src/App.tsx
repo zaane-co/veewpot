@@ -42,6 +42,7 @@ export default function App() {
   const [custom, setCustom] = useStored<Device[]>('bp.custom', [])
   const [rotated, setRotated] = useStored<Record<string, boolean>>('bp.rotated', {})
   const [locked, setLocked] = useStored<Record<string, boolean>>('bp.locked', {})
+  const [origins, setOrigins] = useStored<Record<string, string>>('bp.origins', {})
   const [linked, setLinked] = useStored('bp.linked', true)
   const [recents, setRecents] = useStored<string[]>('bp.recents', [])
   const [picker, setPicker] = useState(false)
@@ -57,7 +58,24 @@ export default function App() {
   const dragDepth = useRef(0)
 
   const all = [...PRESETS, ...custom]
-  const shown = POPOUT ? all.filter((d) => d.id === POPOUT) : all.filter((d) => enabled.includes(d.id))
+  const shown = POPOUT
+    ? all.filter((d) => d.id === POPOUT)
+    : enabled.map((id) => all.find((d) => d.id === id)).filter((d): d is Device => !!d)
+
+  // A device with its own address keeps its own site but follows the page path
+  const mapUrl = (id: string, target: string) => {
+    const o = origins[id]
+    if (!o) return target
+    try { const u = new URL(target); return /^https?:$/.test(u.protocol) ? o + u.pathname + u.search + u.hash : target } catch { return target }
+  }
+  const toMain = (id: string, to: string) => {
+    const o = origins[id]
+    try {
+      const u = new URL(to)
+      if (o && u.origin === o) return new URL(current.current).origin + u.pathname + u.search + u.hash
+    } catch {}
+    return to
+  }
 
   const showToast = (t: Toast) => {
     setToast(t)
@@ -78,7 +96,8 @@ export default function App() {
     if (!POPOUT) setRecents((r) => [target, ...r.filter((x) => x !== target)].slice(0, 10))
     views.current.forEach((v, id) => {
       if (id === opts.except || (opts.skipLocked && locked[id])) return
-      if (v.getURL() !== target) v.loadURL(target).catch(() => {})
+      const t = mapUrl(id, target)
+      if (v.getURL() !== t) v.loadURL(t).catch(() => {})
     })
     if (opts.broadcast !== false) window.breakpoint.hubSend({ channel: 'bp-nav', data: { url: target } })
   }
@@ -111,8 +130,9 @@ export default function App() {
   }
 
   const onNavigate = (from: string, to: string) => {
-    if (!linked || locked[from] || to === current.current) return
-    navigateAll(to, { except: from, skipLocked: true })
+    const main = toMain(from, to)
+    if (!linked || locked[from] || main === current.current) return
+    navigateAll(main, { except: from, skipLocked: true })
   }
 
   const onHub = (msg: { channel: string; data: any }) => {
@@ -165,6 +185,28 @@ export default function App() {
     e.currentTarget.reset()
   }
 
+  const setDeviceUrl = (id: string, input: string) => {
+    const v = views.current.get(id)
+    const t = normalize(input)
+    let origin = ''
+    try { origin = t ? new URL(t).origin : '' } catch { return showToast({ msg: 'That address does not look right' }) }
+    let mainOrigin = ''
+    try { mainOrigin = new URL(current.current).origin } catch {}
+    const next = { ...origins }
+    if (!origin || origin === mainOrigin) delete next[id]
+    else next[id] = origin
+    setOrigins(next)
+    const dest = t || (next[id] ? t : current.current)
+    v?.loadURL(dest).catch(() => {})
+  }
+
+  const duplicate = (d: Device) => {
+    const n = all.filter((x) => x.name === d.name || x.name.startsWith(d.name + ' (')).length + 1
+    const copy: Device = { ...d, id: 'custom-' + Date.now(), name: `${d.name} (${n})`, custom: true }
+    setCustom((c) => [...c, copy])
+    setEnabled((en) => { const i = en.indexOf(d.id); const out = [...en]; out.splice(i + 1, 0, copy.id); return out })
+  }
+
   const openPath = async (p: string, label: string) => {
     try { navigateAll(await window.breakpoint.servePath(p)); showToast({ msg: `Previewing ${label} with live reload` }) }
     catch { showToast({ msg: 'Could not open that file' }) }
@@ -211,8 +253,11 @@ export default function App() {
       <DeviceFrame
         key={d.id}
         device={d}
-        url={url}
+        url={mapUrl(d.id, url)}
         zoom={zoom}
+        ownOrigin={origins[d.id]}
+        onSetUrl={(input) => setDeviceUrl(d.id, input)}
+        onDuplicate={POPOUT ? undefined : () => duplicate(d)}
         rotated={rot}
         locked={!!locked[d.id]}
         overflow={overflow[d.id]}

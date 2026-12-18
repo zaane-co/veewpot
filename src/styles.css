@@ -119,3 +119,12 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 /* toast thumbnail */
 .toast { z-index: 40; }
 .toast-thumb { height: 44px; border-radius: 4px; border: 1px solid var(--line); cursor: grab; }
+
+/* per-device address */
+.device-badge.own { background: #30a46c; color: #fff; border: 0; cursor: pointer; max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
+.device-url { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+.device-url input {
+  flex: 1; min-width: 0; height: 28px; padding: 0 10px; border-radius: 7px; border: 1px solid var(--accent);
+  background: var(--bg); color: var(--text); font-size: 12px; outline: none;
+}
+.device-url .link { white-space: nowrap; }

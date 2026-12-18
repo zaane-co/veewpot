@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Camera, Code2, Lock, LockOpen, PictureInPicture2, RefreshCw, RotateCw, X } from 'lucide-react'
+import { Camera, Code2, Copy, Link2, Lock, LockOpen, PictureInPicture2, RefreshCw, RotateCw, X } from 'lucide-react'
 import type { Device } from './devices'
 
 export interface Overflow { px: number; selector: string }
@@ -11,6 +11,9 @@ interface Props {
   rotated: boolean
   locked: boolean
   overflow?: Overflow | null
+  ownOrigin?: string
+  onSetUrl: (input: string) => void
+  onDuplicate?: () => void
   onLock: () => void
   onRotate: () => void
   onHide?: () => void
@@ -28,6 +31,10 @@ export default function DeviceFrame(p: Props) {
   // Only the first URL goes in the src attribute; later navigation is done with loadURL,
   // so re-renders never reload a device (or move a locked one).
   const [initialUrl] = useState(p.url)
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState('')
+  const startEdit = () => { setDraft(ref.current?.getURL() || p.url); setEditing(true) }
+  const host = p.ownOrigin ? p.ownOrigin.replace(/^https?:\/\//, '') : ''
   const w = p.rotated ? p.device.height : p.device.width
   const h = p.rotated ? p.device.width : p.device.height
 
@@ -67,6 +74,7 @@ export default function DeviceFrame(p: Props) {
         <div className="device-title">
           <span className="device-name">{p.device.name}</span>
           <span className="device-size">{w} x {h}</span>
+          {host && <button className="device-badge own" title="This device has its own address. Click to change." onClick={startEdit}>{host}</button>}
           {p.locked && <span className="device-badge">Locked</span>}
           {p.overflow && (
             <button
@@ -82,14 +90,29 @@ export default function DeviceFrame(p: Props) {
           <button className={p.locked ? 'on' : ''} title={p.locked ? 'Unlock: follow the other devices again' : 'Lock: keep this device still'} onClick={p.onLock}>
             {p.locked ? <Lock size={14} /> : <LockOpen size={14} />}
           </button>
+          <button className={editing ? 'on' : ''} title="Give this device its own address" onClick={() => (editing ? setEditing(false) : startEdit())}><Link2 size={14} /></button>
           <button title="Rotate" onClick={p.onRotate}><RotateCw size={14} /></button>
           <button title="Reload" onClick={() => ref.current?.reload()}><RefreshCw size={14} /></button>
           <button title="Screenshot (saved and copied)" onClick={shot}><Camera size={14} /></button>
           <button title="DevTools" onClick={devtools}><Code2 size={14} /></button>
+          {p.onDuplicate && <button title="Duplicate this device" onClick={p.onDuplicate}><Copy size={14} /></button>}
           {p.onPopout && <button title="Pop out into its own window" onClick={p.onPopout}><PictureInPicture2 size={14} /></button>}
           {p.onHide && <button title="Hide" onClick={p.onHide}><X size={14} /></button>}
         </div>
       </div>
+      {editing && (
+        <form
+          className="device-url"
+          onSubmit={(e) => { e.preventDefault(); p.onSetUrl(draft); setEditing(false) }}
+        >
+          <input
+            autoFocus value={draft} spellCheck={false} placeholder="localhost:3000 or a live URL"
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => e.key === 'Escape' && setEditing(false)}
+          />
+          {p.ownOrigin && <button type="button" className="link" onClick={() => { p.onSetUrl(''); setEditing(false) }}>Follow main</button>}
+        </form>
+      )}
       <div className="device-screen" style={{ width: w * p.zoom, height: h * p.zoom }}>
         <webview
           ref={ref as any}
