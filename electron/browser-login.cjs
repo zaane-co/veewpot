@@ -1,5 +1,5 @@
 // "Log in through your browser": open the site in the user's own Chromium browser,
-// then copy that one site's cookies into Breakpoint's session.
+// then copy that one site's cookies into Veewpot's session.
 // macOS asks the user to allow access to the browser's cookie key first.
 const { execFile } = require('child_process')
 const fs = require('fs')

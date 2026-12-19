@@ -30,8 +30,7 @@ function makeWindow({ width, height, hash, minWidth = 900, minHeight = 600 }) {
   const win = new BrowserWindow({
     width, height, minWidth, minHeight,
     backgroundColor: '#0e0f12',
-    titleBarStyle: 'hiddenInset',
-    trafficLightPosition: { x: 14, y: 16 },
+    ...(process.platform === 'darwin' ? { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 14, y: 16 } } : { autoHideMenuBar: true }),
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), webviewTag: true, contextIsolation: true, nodeIntegration: false },
   })
   if (DEV_URL) win.loadURL(DEV_URL + (hash ? '#' + hash : ''))
@@ -147,7 +146,7 @@ const readSettings = () => { try { return JSON.parse(fs.readFileSync(settingsFil
 const writeSettings = (patch) => fs.writeFileSync(settingsFile(), JSON.stringify({ ...readSettings(), ...patch }, null, 2))
 function shotsDir() {
   const chosen = readSettings().shotsDir
-  const dir = chosen && fs.existsSync(chosen) ? chosen : path.join(app.getPath('pictures'), 'Breakpoint')
+  const dir = chosen && fs.existsSync(chosen) ? chosen : path.join(app.getPath('pictures'), 'Veewpot')
   fs.mkdirSync(dir, { recursive: true })
   return dir
 }
@@ -305,7 +304,7 @@ function trayMenu() {
   const servers = cachedServers()
   const go = (url) => () => { showMain(); openInApp({ url }) }
   return Menu.buildFromTemplate([
-    { label: 'Open Breakpoint', click: showMain },
+    { label: 'Open Veewpot', click: showMain },
     { label: 'Preview current browser tab', accelerator: HOTKEY, click: grabFromBrowser },
     { type: 'separator' },
     { label: 'Local servers', enabled: false },
@@ -313,19 +312,19 @@ function trayMenu() {
     ...(recents.length ? [{ type: 'separator' }, { label: 'Recent', enabled: false },
       ...recents.slice(0, 8).map((u) => ({ label: u.replace(/^https?:\/\//, '').slice(0, 48), click: go(u) }))] : []),
     { type: 'separator' },
-    { label: 'Quit Breakpoint', role: 'quit' },
+    { label: 'Quit Veewpot', role: 'quit' },
   ])
 }
 
 app.whenReady().then(() => {
   // A plain Chrome user agent: some sign-in pages refuse anything that says Electron
-  const ua = app.userAgentFallback.replace(/\s(Electron|breakpoint)\/\S+/gi, '')
+  const ua = app.userAgentFallback.replace(/\s(Electron|breakpoint|veewpot)\/\S+/gi, '')
   app.userAgentFallback = ua
   bpSession().setUserAgent(ua)
   showMain()
   handleArgs(process.argv.slice(1))
   tray = new Tray(trayIcon())
-  tray.setToolTip('Breakpoint')
+  tray.setToolTip('Veewpot')
   const pop = async () => { await listServers(selfPorts()).catch(() => {}); tray.popUpContextMenu(trayMenu()) }
   tray.on('click', pop)
   tray.on('right-click', pop)

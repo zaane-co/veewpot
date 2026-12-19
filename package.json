@@ -1,31 +1,67 @@
 {
-  "name": "breakpoint",
-  "productName": "Breakpoint",
+  "name": "veewpot",
+  "productName": "Veewpot",
   "version": "0.1.0",
   "private": true,
-  "description": "Preview any site across many device sizes at once",
+  "description": "See your website on every device at once, in sync",
   "main": "electron/main.cjs",
   "scripts": {
     "dev": "concurrently -k \"vite\" \"wait-on tcp:5199 && cross-env VITE_DEV_URL=http://localhost:5199 electron .\"",
     "build": "tsc --noEmit && vite build",
     "start": "electron .",
-    "dist": "npm run build && electron-builder --mac"
+    "dist": "npm run build && electron-builder --mac --x64 --arm64 && electron-builder --win --x64"
   },
   "build": {
-    "appId": "co.zaane.breakpoint",
+    "appId": "co.zaane.veewpot",
+    "productName": "Veewpot",
+    "copyright": "Copyright 2026 Zaane",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
     "files": [
       "dist/**",
-      "electron/**"
+      "electron/**",
+      "package.json"
     ],
     "mac": {
-      "category": "public.app-category.developer-tools"
+      "category": "public.app-category.developer-tools",
+      "icon": "build/icon.png",
+      "identity": null,
+      "target": [
+        {
+          "target": "dmg"
+        },
+        {
+          "target": "zip"
+        }
+      ],
+      "artifactName": "Veewpot-${version}-mac-${arch}.${ext}"
+    },
+    "dmg": {
+      "title": "Veewpot"
+    },
+    "win": {
+      "icon": "build/icon.png",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "signAndEditExecutable": false,
+      "artifactName": "Veewpot-${version}-windows-setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "shortcutName": "Veewpot"
     }
   },
   "dependencies": {
-    "lucide-react": "^1.94.0",
-    "qrcode": "^1.5.4",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "qrcode": "^1.5.4"
   },
   "devDependencies": {
     "@types/react": "^19.3.4",
@@ -37,9 +73,13 @@
     "electron-builder": "^26.18.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.4",
-    "wait-on": "^9.5.1"
+    "wait-on": "^9.5.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "lucide-react": "^1.94.0"
   },
   "bin": {
-    "bp": "bin/bp.cjs"
-  }
+    "veewpot": "bin/bp.cjs"
+  },
+  "author": "Zaane"
 }

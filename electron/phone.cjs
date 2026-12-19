@@ -145,7 +145,7 @@ function authorized(req, res) {
   const m = /(?:^|;\s*)__bp_auth=([^;]+)/.exec(req.headers.cookie || '')
   if (m && token && m[1] === token) return true
   res.writeHead(403, { 'content-type': 'text/html; charset=utf-8' })
-  res.end('<meta name=viewport content="width=device-width"><p style="font:16px -apple-system,sans-serif;padding:24px">Scan the QR code in Breakpoint to open this preview.</p>')
+  res.end('<meta name=viewport content="width=device-width"><p style="font:16px -apple-system,sans-serif;padding:24px">Scan the QR code in Veewpot to open this preview.</p>')
   return false
 }
 
@@ -215,7 +215,7 @@ async function handle(req, res) {
   )
   upstream.on('error', (e) => {
     if (!res.headersSent) res.writeHead(502, { 'content-type': 'text/plain' })
-    res.end(`Breakpoint could not reach ${u.origin}\n${e.message}`)
+    res.end(`Veewpot could not reach ${u.origin}\n${e.message}`)
   })
   req.pipe(upstream)
 }

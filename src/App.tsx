@@ -329,7 +329,7 @@ export default function App() {
   const saveSheet = async () => {
     if (!sheet) return
     setSheet({ ...sheet, busy: true })
-    const file = await window.breakpoint.saveScreenshot(sheet.preview, `sheet_${sheet.opts.title || 'breakpoint'}`)
+    const file = await window.breakpoint.saveScreenshot(sheet.preview, `sheet_${sheet.opts.title || 'veewpot'}`)
     setSheet(null)
     showToast({ msg: 'Screenshot sheet saved and copied', file, thumb: sheet.preview })
   }
@@ -509,7 +509,7 @@ export default function App() {
                   </button>
                 ))}
               </div>
-              <p className="seg-label">Breakpoint theme</p>
+              <p className="seg-label">Veewpot theme</p>
               <div className="seg">
                 {(['system', 'light', 'dark'] as const).map((v) => (
                   <button key={v} className={appTheme === v ? 'on' : ''} onClick={() => setAppTheme(v)}>
@@ -536,7 +536,7 @@ export default function App() {
                   </div>
                   <p className="login-note"><b>1.</b> Open this site in your browser and log in as usual.</p>
                   <button className="login-btn" onClick={() => window.breakpoint.loginOpen(login.id, current.current)}>Open in {browserName}</button>
-                  <p className="login-note"><b>2.</b> Come back and bring the login into Breakpoint. Your Mac will ask for your password to allow it.</p>
+                  <p className="login-note"><b>2.</b> Come back and bring the login into Veewpot. Your Mac will ask for your password to allow it.</p>
                   <button className="login-btn primary" disabled={login.busy} onClick={bringBack}>
                     {login.busy ? 'Bringing it back...' : "I'm logged in, bring it back"}
                   </button>
@@ -654,7 +654,7 @@ export default function App() {
               <label className="sheet-check"><input type="checkbox" checked={sheet.opts.frames} onChange={(e) => updateSheet({ frames: e.target.checked })} />Device frames</label>
               <label className="sheet-check"><input type="checkbox" checked={sheet.opts.labels} onChange={(e) => updateSheet({ labels: e.target.checked })} />Device names</label>
               <button className="login-btn primary sheet-save" disabled={sheet.busy} onClick={saveSheet}>{sheet.busy ? 'Saving...' : 'Save and copy'}</button>
-              <p className="login-note">Saved to Pictures/Breakpoint and copied, ready to paste into Slack, Figma or an email.</p>
+              <p className="login-note">Saved to Pictures/Veewpot and copied, ready to paste into Slack, Figma or an email.</p>
             </div>
           </div>
         </div>
