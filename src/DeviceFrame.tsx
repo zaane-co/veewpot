@@ -91,6 +91,7 @@ interface Props {
   frameMode?: 'off' | 'browser' | 'home'
   colorScheme?: 'light' | 'dark' | null
   touch?: boolean
+  network?: string
   onSetUrl: (input: string) => void
   onDuplicate?: () => void
   onLock: () => void
@@ -141,6 +142,17 @@ export default function DeviceFrame(p: Props) {
     el.addEventListener('dom-ready', apply)
     return () => el.removeEventListener('dom-ready', apply)
   }, [touch])
+
+  // Slow network or offline, as picked in the toolbar
+  const network = p.network || 'none'
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const apply = () => { try { window.breakpoint.setNetwork(el.getWebContentsId(), network) } catch {} }
+    apply()
+    el.addEventListener('dom-ready', apply)
+    return () => el.removeEventListener('dom-ready', apply)
+  }, [network])
 
   // Tell the page about the notch / home bar, so env(safe-area-inset-*) works like on a real phone
   useEffect(() => {

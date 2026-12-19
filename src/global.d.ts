@@ -29,6 +29,7 @@ declare global {
       trashShot: (file: string) => Promise<void>
       setColorScheme: (wcId: number, scheme: 'light' | 'dark' | null) => Promise<boolean>
       setAppTheme: (theme: 'system' | 'light' | 'dark') => void
+      setNetwork: (wcId: number, preset: string) => Promise<boolean>
       setTouch: (wcId: number, on: boolean) => Promise<boolean>
       setSafeArea: (wcId: number, insets: { top: number; bottom: number } | null) => Promise<boolean>
       platform: string

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   ArrowLeft, ArrowRight, FolderOpen, Images, Lock, LockOpen, MonitorSmartphone, Plus, RefreshCw,
-  Copy, Folder, Frame, Hand, Moon, Sun, LogIn, ScanSearch, Trash2, Smartphone, X, ZoomIn, ZoomOut,
+  Copy, Folder, Frame, Hand, Wifi, WifiOff, Moon, Sun, LogIn, ScanSearch, Trash2, Smartphone, X, ZoomIn, ZoomOut,
 } from 'lucide-react'
 import DeviceFrame, { type Overflow } from './DeviceFrame'
 import { DEFAULT_ENABLED, PRESETS, type Device } from './devices'
@@ -14,6 +14,8 @@ const RELAY: Record<string, string> = { 'bp-scroll': 'bp-scroll-to', 'bp-click':
 function load<T>(key: string, fallback: T): T {
   try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback } catch { return fallback }
 }
+const NETWORK_LABELS: Record<string, string> = { none: 'Full speed', fast4g: 'Fast 4G', slow4g: 'Slow 4G', '3g': '3G', offline: 'Offline' }
+
 function useStored<T>(key: string, fallback: T, initial?: T) {
   const [v, setV] = useState<T>(() => (initial !== undefined ? initial : load(key, fallback)))
   useEffect(() => { if (!POPOUT) localStorage.setItem(key, JSON.stringify(v)) }, [key, v])
@@ -53,6 +55,8 @@ export default function App() {
   const [appTheme, setAppTheme] = useStored<'system' | 'light' | 'dark'>('bp.appTheme', 'system')
   const [siteScheme, setSiteScheme] = useStored<'auto' | 'light' | 'dark'>('bp.siteScheme', 'auto')
   const [touch, setTouch] = useStored<boolean>('bp.touch', true)
+  const [network, setNetwork] = useStored<string>('bp.network', 'none')
+  const [netMenu, setNetMenu] = useState(false)
   const [appearance, setAppearance] = useState(false)
   const [frameMode, setFrameMode] = useStored<'off' | 'browser' | 'home'>('bp.frameMode', 'off')
   const [login, setLogin] = useState<{ browsers: { id: string; name: string }[]; id: string; busy: boolean } | null>(null)
@@ -411,6 +415,7 @@ export default function App() {
         frameMode={frameMode}
         colorScheme={siteScheme === 'auto' ? null : siteScheme}
         touch={touch}
+        network={network}
         onSetUrl={(input) => setDeviceUrl(d.id, input)}
         onDuplicate={POPOUT ? undefined : () => duplicate(d)}
         rotated={rot}
@@ -514,6 +519,28 @@ export default function App() {
         >
           <Hand size={16} />
         </button>
+        <div className="picker-wrap">
+          <button
+            className={network !== 'none' ? 'on' : ''}
+            title="Network speed: preview on slow mobile data or offline"
+            onClick={() => setNetMenu(!netMenu)}
+          >
+            {network === 'offline' ? <WifiOff size={16} /> : <Wifi size={16} />}
+            {network !== 'none' && <span>{NETWORK_LABELS[network]}</span>}
+          </button>
+          {netMenu && (
+            <div className="picker appearance">
+              <p className="seg-label">Network speed for every device</p>
+              <div className="seg seg-col">
+                {Object.keys(NETWORK_LABELS).map((v) => (
+                  <button key={v} className={network === v ? 'on' : ''} onClick={() => { setNetwork(v); setNetMenu(false) }}>
+                    {NETWORK_LABELS[v]}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
         <div className="picker-wrap">
           <button className={appearance ? 'on' : ''} title="Appearance: app theme and light or dark previews" onClick={() => setAppearance(!appearance)}>
             {siteScheme === 'dark' || (siteScheme === 'auto' && appTheme === 'dark') ? <Moon size={16} /> : <Sun size={16} />}

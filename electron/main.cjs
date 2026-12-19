@@ -267,6 +267,26 @@ ipcMain.handle('set-touch', async (_e, { wcId, on }) => {
     return true
   } catch { return false }
 })
+// Network throttling per device (speeds in bytes/sec, latency in ms; same presets as Chrome)
+const NETWORKS = {
+  fast4g: { offline: false, latency: 150, downloadThroughput: 1.44e6, uploadThroughput: 84375 },
+  slow4g: { offline: false, latency: 562.5, downloadThroughput: 51200, uploadThroughput: 46875 },
+  '3g': { offline: false, latency: 2000, downloadThroughput: 50000, uploadThroughput: 50000 },
+  offline: { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 },
+}
+ipcMain.handle('set-network', async (_e, { wcId, preset }) => {
+  const wc = webContents.fromId(wcId)
+  if (!wc) return false
+  const dbg = wc.debugger
+  const cond = NETWORKS[preset]
+  if (!cond && !dbg.isAttached()) return true
+  try {
+    if (!dbg.isAttached()) dbg.attach('1.3')
+    await dbg.sendCommand('Network.enable')
+    await dbg.sendCommand('Network.emulateNetworkConditions', cond || { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 })
+    return true
+  } catch { return false }
+})
 ipcMain.on('set-app-theme', (_e, theme) => { nativeTheme.themeSource = theme })
 // Sign-in window: log in to the site in a full window that shares the devices' session
 ipcMain.handle('login-window', (e, url) => new Promise((resolve) => {
