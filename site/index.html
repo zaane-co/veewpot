@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Veewpot: see your site on every screen at once</title>
+  <meta name="description" content="Veewpot is a desktop app that shows your website on every phone, tablet and desktop at once, all in sync. Catch layout bugs before your users do." />
+  <link rel="icon" href="icon.png" />
+  <meta property="og:title" content="Veewpot: every screen, one scroll" />
+  <meta property="og:description" content="See your website on every device at once, in sync. For Mac and Windows." />
+  <meta property="og:image" content="icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0b0c0f; --bg-2: #111318; --panel: #16181e; --panel-2: #1d2027; --line: #262a33;
+      --text: #eceef3; --muted: #8b919e; --accent: #4f7cff; --accent-2: #3d68f0;
+      --green: #30a46c; --red: #e5484d; --orange: #f76b15; --yellow: #ffb224; --purple: #8e4ec6;
+      --pad: clamp(20px, 5vw, 80px);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); -webkit-font-smoothing: antialiased; }
+    a { color: inherit; text-decoration: none; }
+    section { padding: 110px var(--pad); }
+    .eyebrow { display: inline-block; font-size: 13px; font-weight: 600; color: var(--accent); letter-spacing: .04em; margin-bottom: 16px; }
+    h1, h2, h3 { margin: 0; letter-spacing: -0.03em; }
+    h2 { font-size: clamp(32px, 4.2vw, 56px); line-height: 1.05; font-weight: 800; }
+    .lead { font-size: clamp(17px, 1.4vw, 20px); line-height: 1.6; color: var(--muted); }
+    .btn { display: inline-flex; align-items: center; gap: 10px; height: 50px; padding: 0 24px; border-radius: 12px; font-weight: 600; font-size: 15px; transition: transform .15s, background .15s; }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-2); }
+    .btn-ghost { background: var(--panel-2); color: var(--text); border: 1px solid var(--line); }
+    .btn svg { width: 18px; height: 18px; }
+
+    /* nav */
+    nav { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: 36px; height: 72px; padding: 0 var(--pad); background: var(--bg); border-bottom: 1px solid var(--line); }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 19px; letter-spacing: -0.02em; }
+    .brand img { width: 30px; height: 30px; }
+    .nav-links { display: flex; gap: 28px; font-size: 14px; color: var(--muted); flex: 1; }
+    .nav-links a:hover { color: var(--text); }
+    nav .btn { height: 40px; padding: 0 16px; font-size: 14px; }
+
+    /* hero */
+    .hero { padding: 90px var(--pad) 60px; text-align: center; }
+    .badge { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 14px; border-radius: 16px; background: var(--panel-2); border: 1px solid var(--line); font-size: 13px; color: var(--muted); margin-bottom: 28px; }
+    .badge b { color: #fff; background: var(--green); font-size: 11px; padding: 2px 8px; border-radius: 10px; font-weight: 600; }
+    .hero h1 { font-size: clamp(44px, 7vw, 96px); line-height: .98; font-weight: 800; }
+    .hero h1 span { color: var(--accent); }
+    .hero .lead { max-width: 760px; margin: 26px auto 0; }
+    .cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 38px; }
+    .platforms { margin-top: 16px; font-size: 13px; color: var(--muted); }
+
+    /* app mock */
+    .mock { margin: 70px auto 0; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); overflow: hidden; box-shadow: 0 40px 120px #000; text-align: left; }
+    .mock-bar { display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 16px; background: var(--bg-2); border-bottom: 1px solid var(--line); }
+    .dots { display: flex; gap: 7px; margin-right: 10px; }
+    .dots i { width: 11px; height: 11px; border-radius: 50%; background: #3a3e48; }
+    .mock-url { flex: 1; height: 28px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line); display: flex; align-items: center; padding: 0 12px; font-size: 12px; color: var(--muted); }
+    .mock-pill { height: 28px; padding: 0 12px; border-radius: 8px; background: var(--accent); color: #fff; font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+    .mock-pill.grey { background: var(--panel-2); color: var(--muted); }
+    .mock-servers { display: flex; align-items: center; gap: 8px; padding: 9px 16px; border-bottom: 1px solid var(--line); font-size: 11px; color: var(--muted); }
+    .chip { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 10px; border-radius: 11px; background: var(--panel-2); border: 1px solid var(--line); color: var(--text); }
+    .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .chip i { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+    .stage { display: flex; align-items: flex-end; justify-content: center; gap: 28px; padding: 36px 28px 40px; background: var(--bg); }
+    .dev { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .dev-label { font-size: 11px; color: var(--muted); }
+    .dev-label b { color: var(--text); font-weight: 600; margin-right: 6px; }
+    .frame { background: #000; border: 1px solid #3a3d45; padding: 7px; position: relative; }
+    .phone { width: 150px; height: 310px; border-radius: 30px; }
+    .tablet { width: 250px; height: 340px; border-radius: 22px; padding: 10px; }
+    .laptop { width: 520px; height: 330px; border-radius: 12px; padding: 0; overflow: hidden; }
+    .laptop .win { height: 22px; background: #2a2d35; display: flex; align-items: center; gap: 5px; padding: 0 9px; }
+    .laptop .win i { width: 7px; height: 7px; border-radius: 50%; background: #5b606b; }
+    .screen { width: 100%; height: 100%; border-radius: 23px; overflow: hidden; background: #fff; position: relative; }
+    .tablet .screen { border-radius: 13px; }
+    .laptop .screen { border-radius: 0; height: calc(100% - 22px); }
+    .island { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); width: 46px; height: 13px; border-radius: 7px; background: #000; z-index: 3; }
+    .page { animation: syncscroll 9s ease-in-out infinite; padding: 22px 12px; }
+    @keyframes syncscroll { 0%, 12% { transform: translateY(0); } 45%, 57% { transform: translateY(-46%); } 88%, 100% { transform: translateY(0); } }
+    .s-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .s-logo { width: 38px; height: 8px; border-radius: 4px; background: #15171c; }
+    .s-btn { width: 30px; height: 10px; border-radius: 5px; background: var(--accent); }
+    .s-h { height: 10px; border-radius: 5px; background: #15171c; margin: 8px 0; }
+    .s-t { height: 6px; border-radius: 3px; background: #c9ced8; margin: 6px 0; }
+    .s-hero { height: 90px; border-radius: 10px; background: var(--accent); margin: 14px 0; }
+    .s-grid { display: grid; gap: 8px; margin: 12px 0; }
+    .s-card { height: 64px; border-radius: 8px; background: #eef1f6; }
+    .s-cta { height: 16px; width: 60%; border-radius: 8px; background: #15171c; margin: 14px 0; }
+    .phone .s-grid { grid-template-columns: 1fr; }
+    .tablet .s-grid { grid-template-columns: 1fr 1fr; }
+    .laptop .s-grid { grid-template-columns: repeat(3, 1fr); }
+    .laptop .page { padding: 18px 26px; }
+    .cursor { position: absolute; z-index: 5; width: 18px; animation: cursor 9s ease-in-out infinite; }
+    @keyframes cursor { 0%, 10% { top: 60%; left: 55%; } 45%, 57% { top: 40%; left: 48%; } 88%, 100% { top: 60%; left: 55%; } }
+    .lockbadge { position: absolute; top: -26px; right: 0; font-size: 10px; font-weight: 600; background: var(--accent); color: #fff; padding: 2px 7px; border-radius: 4px; }
+    .warnbadge { position: absolute; top: -26px; left: 0; font-size: 10px; font-weight: 600; background: var(--red); color: #fff; padding: 2px 7px; border-radius: 4px; }
+
+    /* audience strip */
+    .strip { padding: 34px var(--pad); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: center; gap: clamp(20px, 5vw, 70px); flex-wrap: wrap; color: var(--muted); font-size: 15px; font-weight: 500; }
+    .strip b { color: var(--text); font-weight: 600; }
+
+    /* section heads */
+    .head { display: grid; grid-template-columns: 1.1fr 1fr; gap: 40px; align-items: end; margin-bottom: 56px; }
+    .head .lead { margin: 0; }
+
+    /* bento */
+    .bento { display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px; }
+    .card { background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 30px; position: relative; overflow: hidden; min-height: 250px; display: flex; flex-direction: column; }
+    .card h3 { font-size: 21px; font-weight: 700; margin-bottom: 10px; }
+    .card p { margin: 0; color: var(--muted); line-height: 1.6; font-size: 15px; }
+    .card .ic { width: 44px; height: 44px; border-radius: 12px; background: var(--accent); display: grid; place-items: center; margin-bottom: 22px; }
+    .card .ic svg { width: 22px; height: 22px; stroke: #fff; }
+    .c-3 { grid-column: span 3; } .c-2 { grid-column: span 2; } .c-4 { grid-column: span 4; }
+    .card .viz { margin-top: auto; padding-top: 24px; }
+    .issues { display: flex; flex-direction: column; gap: 8px; }
+    .issue { display: flex; gap: 10px; align-items: center; background: var(--bg-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 13px; color: var(--muted); }
+    .issue i { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .issue b { color: var(--text); font-weight: 600; margin-right: 4px; }
+    .qr { width: 92px; height: 92px; border-radius: 10px; background: #fff; padding: 8px; display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+    .qr span { background: #0b0c0f; border-radius: 1px; }
+    .qr span.o { background: transparent; }
+    .code { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 13px; background: var(--bg-2); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; color: var(--muted); line-height: 1.7; overflow-x: auto; }
+    .code .k { color: var(--accent); } .code .g { color: var(--green); }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; }
+    .tag { font-size: 12px; font-weight: 600; padding: 6px 10px; border-radius: 8px; background: var(--panel-2); border: 1px solid var(--line); }
+
+    /* superpowers */
+    .powers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+    .power { padding: 28px; border-radius: 18px; background: var(--panel); border: 1px solid var(--line); }
+    .power .n { font-size: 13px; font-weight: 700; color: var(--accent); margin-bottom: 16px; }
+    .power h3 { font-size: 18px; margin-bottom: 8px; }
+    .power p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.6; }
+    kbd { font-family: inherit; font-size: 12px; font-weight: 600; background: var(--panel-2); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 6px; padding: 2px 7px; color: var(--text); }
+
+    /* steps */
+    .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; counter-reset: s; }
+    .step { padding: 34px; border-radius: 20px; border: 1px solid var(--line); background: var(--bg-2); }
+    .step::before { counter-increment: s; content: counter(s); display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; margin-bottom: 22px; }
+    .step h3 { font-size: 20px; margin-bottom: 8px; }
+    .step p { margin: 0; color: var(--muted); line-height: 1.6; }
+
+    /* compare */
+    table { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; font-size: 15px; }
+    th, td { padding: 18px 24px; text-align: left; border-bottom: 1px solid var(--line); }
+    tr:last-child td { border-bottom: 0; }
+    th { font-size: 13px; color: var(--muted); font-weight: 600; background: var(--bg-2); }
+    th.us { color: #fff; background: var(--accent); }
+    td.us { font-weight: 600; }
+    .yes { color: var(--green); font-weight: 700; } .no { color: #5b606b; } .part { color: var(--yellow); font-weight: 600; }
+
+    /* faq */
+    .faq { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    details { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 22px 26px; }
+    summary { cursor: pointer; font-weight: 600; font-size: 16px; list-style: none; display: flex; justify-content: space-between; gap: 16px; }
+    summary::-webkit-details-marker { display: none; }
+    summary::after { content: '+'; color: var(--accent); font-size: 22px; line-height: 1; }
+    details[open] summary::after { content: '−'; }
+    details p { color: var(--muted); line-height: 1.65; margin: 14px 0 0; }
+
+    /* download */
+    .download { text-align: center; background: var(--accent); border-radius: 0; }
+    .download h2 { color: #fff; }
+    .download .lead { color: #e3e9ff; max-width: 680px; margin: 20px auto 0; }
+    .dl-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 48px; text-align: left; }
+    .dl { background: #fff; color: #111318; border-radius: 18px; padding: 26px; display: flex; flex-direction: column; gap: 6px; transition: transform .15s; }
+    .dl:hover { transform: translateY(-3px); }
+    .dl b { font-size: 19px; }
+    .dl span { font-size: 14px; color: #5b606b; }
+    .dl em { font-style: normal; margin-top: 14px; font-weight: 600; color: var(--accent); font-size: 14px; }
+    .dl.rec { outline: 3px solid #111318; }
+    .dl-note { color: #e3e9ff; font-size: 13px; margin-top: 22px; }
+
+    footer { padding: 40px var(--pad); display: flex; align-items: center; justify-content: space-between; gap: 20px; color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); flex-wrap: wrap; }
+
+    /* reveal on scroll */
+    .rv { opacity: 0; transform: translateY(18px); transition: opacity .6s ease, transform .6s ease; }
+    .rv.in { opacity: 1; transform: none; }
+
+    @media (max-width: 1100px) {
+      .laptop { display: none; }
+      .bento { grid-template-columns: 1fr 1fr; }
+      .c-3, .c-2, .c-4 { grid-column: span 1; }
+      .powers { grid-template-columns: 1fr 1fr; }
+      .head { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 720px) {
+      .nav-links { display: none; }
+      nav { justify-content: space-between; }
+      .tablet { display: none; }
+      .bento, .powers, .steps, .faq, .dl-grid { grid-template-columns: 1fr; }
+      th, td { padding: 14px 12px; font-size: 13px; }
+      section { padding: 80px var(--pad); }
+    }
+    @media (prefers-reduced-motion: reduce) { .page, .cursor { animation: none; } .rv { opacity: 1; transform: none; } }
+  </style>
+</head>
+<body>
+  <nav>
+    <a class="brand" href="#"><img src="icon.png" alt="" />Veewpot</a>
+    <div class="nav-links">
+      <a href="#features">Features</a>
+      <a href="#desktop">Desktop superpowers</a>
+      <a href="#how">How it works</a>
+      <a href="#faq">FAQ</a>
+    </div>
+    <a class="btn btn-primary" href="#download">Download free</a>
+  </nav>
+
+  <header class="hero">
+    <span class="badge"><b>Beta</b> Free for Mac and Windows</span>
+    <h1>Every screen.<br /><span>One scroll.</span></h1>
+    <p class="lead">Veewpot shows your website on every phone, tablet and desktop at once, all in sync. Scroll once, click once, and catch every layout bug before your users do.</p>
+    <div class="cta">
+      <a class="btn btn-primary" id="hero-dl" href="#download">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-5-5m5 5l5-5M5 21h14"/></svg>
+        <span>Download for Mac</span>
+      </a>
+      <a class="btn btn-ghost" href="#features">See what it does</a>
+    </div>
+    <p class="platforms">macOS on Apple chip and Intel &nbsp;·&nbsp; Windows 10 and 11</p>
+
+    <div class="mock rv">
+      <div class="mock-bar">
+        <div class="dots"><i></i><i></i><i></i></div>
+        <div class="mock-url">localhost:3000/pricing</div>
+        <div class="mock-pill">Locked</div>
+        <div class="mock-pill grey">Layout check · 2</div>
+        <div class="mock-pill grey">Home screen</div>
+      </div>
+      <div class="mock-servers">Running locally <span class="chip on"><i></i>my-saas :3000</span><span class="chip"><i></i>portfolio :5173</span></div>
+      <div class="stage">
+        <div class="dev">
+          <div class="frame phone"><span class="warnbadge">+23px</span><div class="island"></div><div class="screen"><div class="page">
+            <div class="s-nav"><div class="s-logo"></div><div class="s-btn"></div></div>
+            <div class="s-h" style="width:85%"></div><div class="s-h" style="width:60%"></div><div class="s-t"></div><div class="s-t" style="width:80%"></div>
+            <div class="s-hero"></div><div class="s-grid"><div class="s-card"></div><div class="s-card"></div><div class="s-card"></div><div class="s-card"></div></div>
+            <div class="s-cta"></div><div class="s-t"></div><div class="s-t" style="width:70%"></div><div class="s-grid"><div class="s-card"></div><div class="s-card"></div></div>
+          </div></div></div>
+          <span class="dev-label"><b>iPhone 16</b>393 x 852</span>
+        </div>
+        <div class="dev">
+          <div class="frame tablet"><div class="screen"><div class="page">
+            <div class="s-nav"><div class="s-logo"></div><div class="s-btn"></div></div>
+            <div class="s-h" style="width:70%"></div><div class="s-t"></div><div class="s-t" style="width:75%"></div>
+            <div class="s-hero"></div><div class="s-grid"><div class="s-card"></div><div class="s-card"></div><div class="s-card"></div><div class="s-card"></div></div>
+            <div class="s-cta"></div><div class="s-t"></div><div class="s-grid"><div class="s-card"></div><div class="s-card"></div><div class="s-card"></div><div class="s-card"></div></div>
+          </div></div></div>
+          <span class="dev-label"><b>iPad Air</b>820 x 1180</span>
+        </div>
+        <div class="dev">
+          <div class="frame laptop"><div class="win"><i></i><i></i><i></i></div><div class="screen"><div class="page">
+            <div class="s-nav"><div class="s-logo"></div><div class="s-btn"></div></div>
+            <div class="s-h" style="width:45%"></div><div class="s-t" style="width:60%"></div>
+            <div class="s-hero" style="height:120px"></div><div class="s-grid"><div class="s-card"></div><div class="s-card"></div><div class="s-card"></div></div>
+            <div class="s-cta" style="width:30%"></div><div class="s-t" style="width:50%"></div><div class="s-grid"><div class="s-card"></div><div class="s-card"></div><div class="s-card"></div><div class="s-card"></div><div class="s-card"></div><div class="s-card"></div></div>
+          </div></div>
+          <svg class="cursor" viewBox="0 0 24 24"><path d="M4 2l16 9-7 2-3 7z" fill="#111318" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg>
+          </div>
+          <span class="dev-label"><b>MacBook Air</b>1280 x 832 &nbsp;<span class="chip" style="height:18px;font-size:10px;background:var(--green);border-color:var(--green);color:#fff">live site</span></span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="strip">
+    <span>Built for <b>frontend developers</b></span>
+    <span><b>Web designers</b></span>
+    <span><b>Agencies</b></span>
+    <span><b>Freelancers</b></span>
+    <span><b>QA testers</b></span>
+  </div>
+
+  <section id="features">
+    <div class="head rv">
+      <div><span class="eyebrow">Features</span><h2>Test every screen size in the time it takes to test one.</h2></div>
+      <p class="lead">No more dragging the browser edge, opening dev tools, or picking up your phone. Every device stays in step with you, and Veewpot points out what's broken.</p>
+    </div>
+    <div class="bento">
+      <div class="card c-4 rv">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="13" height="10" rx="2"/><rect x="16" y="7" width="6" height="13" rx="1.5"/><path d="M6 20h6"/></svg></div>
+        <h3>Everything stays in sync</h3>
+        <p>Scroll, click, type or change page on any screen and every other screen does the same. Lock a single device to freeze it, or give it its own address to compare your local build with the live site, page for page.</p>
+        <div class="viz row"><span class="tag">Scroll</span><span class="tag">Clicks</span><span class="tag">Typing</span><span class="tag">Page changes</span><span class="tag">Per-device lock</span><span class="tag">Local vs live</span></div>
+      </div>
+      <div class="card c-2 rv">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg></div>
+        <h3>On your real phone</h3>
+        <p>Scan a QR code and the page opens on your phone over Wi-Fi, synced both ways, already logged in.</p>
+        <div class="viz"><div class="qr" id="qr"></div></div>
+      </div>
+      <div class="card c-3 rv">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></div>
+        <h3>One-click layout check</h3>
+        <p>Scans every device for the bugs that slip through to launch. Click any issue to jump straight to it.</p>
+        <div class="viz issues">
+          <div class="issue"><i style="background:var(--red)"></i><span><b>Sideways scroll</b>iPhone SE: page is 23px wider than the screen</span></div>
+          <div class="issue"><i style="background:var(--orange)"></i><span><b>Text cut off</b>iPad: "Start your free trial" is clipped</span></div>
+          <div class="issue"><i style="background:var(--yellow)"></i><span><b>Small tap target</b>Pixel 9: menu button is 32x32px</span></div>
+        </div>
+      </div>
+      <div class="card c-3 rv">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/></svg></div>
+        <h3>Alt+click to the code</h3>
+        <p>Hold <kbd>Alt</kbd> and click anything on the page. Veewpot opens the right file in VS Code, at the right line.</p>
+        <div class="viz code"><span class="g">✓</span> Opened <span class="k">app/pricing/page.tsx</span>:42 in VS Code</div>
+      </div>
+      <div class="card c-2 rv">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="4"/><path d="M10 5h4"/></svg></div>
+        <h3>Real device frames</h3>
+        <p>Dynamic Island, camera holes and home bars. Home-screen mode shows exactly what hides under the notch.</p>
+      </div>
+      <div class="card c-2 rv">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M21 16l-5-5-8 8"/></svg></div>
+        <h3>Screenshot sheets</h3>
+        <p>Every device, framed and labelled, on one polished image. Ready for clients, portfolios and launch posts.</p>
+      </div>
+      <div class="card c-2 rv">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/></svg></div>
+        <h3>Light and dark, at once</h3>
+        <p>Flip every device to dark mode in one click and check your theme everywhere.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="desktop" style="background:var(--bg-2)">
+    <div class="head rv">
+      <div><span class="eyebrow">Desktop superpowers</span><h2>Things a browser tab simply can't do.</h2></div>
+      <p class="lead">Veewpot lives on your computer, so it knows about your projects, your files and your editor. It fits into how you already work.</p>
+    </div>
+    <div class="powers">
+      <div class="power rv"><div class="n">01</div><h3>Finds your local servers</h3><p>Your running projects show up as one-click tabs, named after their folder. No more typing localhost:3000.</p></div>
+      <div class="power rv"><div class="n">02</div><h3>Drop a folder to preview</h3><p>Drag a folder or HTML file onto Veewpot. It serves it and refreshes every device each time you save.</p></div>
+      <div class="power rv"><div class="n">03</div><h3>A hotkey from anywhere</h3><p>Looking at a page in your browser? Press the shortcut and it opens in Veewpot on every device.</p></div>
+      <div class="power rv"><div class="n">04</div><h3>Screenshot tray</h3><p>Hover the bottom edge to see every screenshot. Drag one straight into Slack, Figma or an email.</p></div>
+    </div>
+    <div class="code rv" style="margin-top:16px">
+      <span class="g">$</span> <span class="k">veewpot</span> 3000 --devices iphone,ipad,desktop &nbsp;&nbsp;<span style="color:#5b606b"># open your project from the terminal</span>
+    </div>
+  </section>
+
+  <section id="how">
+    <div class="head rv">
+      <div><span class="eyebrow">How it works</span><h2>Up and running in a minute.</h2></div>
+      <p class="lead">No accounts, no browser extension, no setup. Your site never leaves your computer.</p>
+    </div>
+    <div class="steps">
+      <div class="step rv"><h3>Open your site</h3><p>Click a running project, type any address, or drop a folder onto the window.</p></div>
+      <div class="step rv"><h3>Pick your devices</h3><p>iPhones, Pixel, Galaxy, iPads, laptops and desktops, or add your own sizes.</p></div>
+      <div class="step rv"><h3>Use it like a browser</h3><p>Scroll and click as normal. Every screen follows, and the layout check flags what's broken.</p></div>
+    </div>
+  </section>
+
+  <section style="padding-top:0">
+    <div class="head rv">
+      <div><span class="eyebrow">Compare</span><h2>Why not just use dev tools?</h2></div>
+      <p class="lead">Browser dev tools show one size at a time. Veewpot shows them all, in step, with your real phone along for the ride.</p>
+    </div>
+    <table class="rv">
+      <thead><tr><th></th><th class="us">Veewpot</th><th>Browser dev tools</th><th>Typical preview tools</th></tr></thead>
+      <tbody>
+        <tr><td>Many devices side by side</td><td class="us yes">Yes</td><td class="no">One at a time</td><td class="yes">Yes</td></tr>
+        <tr><td>Synced scroll, clicks and typing</td><td class="us yes">Yes</td><td class="no">No</td><td class="part">Partly</td></tr>
+        <tr><td>Local vs live, side by side</td><td class="us yes">Yes</td><td class="no">No</td><td class="no">No</td></tr>
+        <tr><td>Real phone, synced over Wi-Fi</td><td class="us yes">Yes</td><td class="no">No</td><td class="no">No</td></tr>
+        <tr><td>Automatic layout check</td><td class="us yes">Yes</td><td class="no">No</td><td class="no">No</td></tr>
+        <tr><td>Click an element to open its code</td><td class="us yes">Yes</td><td class="part">Manual</td><td class="no">No</td></tr>
+        <tr><td>Framed screenshot sheets</td><td class="us yes">Yes</td><td class="no">No</td><td class="part">Partly</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="faq" style="background:var(--bg-2)">
+    <div class="head rv"><div><span class="eyebrow">FAQ</span><h2>Questions, answered.</h2></div></div>
+    <div class="faq">
+      <details class="rv"><summary>Is Veewpot free?</summary><p>Yes, Veewpot is free while it's in beta.</p></details>
+      <details class="rv"><summary>Does my site get uploaded anywhere?</summary><p>No. Everything runs on your computer. The phone preview goes straight from your computer to your phone over your own Wi-Fi, protected by a one-time code in the QR.</p></details>
+      <details class="rv"><summary>Why does my Mac or PC warn me when I first open it?</summary><p>The beta isn't signed with an Apple or Microsoft developer certificate yet. On Mac, right-click Veewpot and choose Open. On Windows, click More info, then Run anyway. You only do this once.</p></details>
+      <details class="rv"><summary>Which frameworks does it work with?</summary><p>Any of them. If it runs in a browser, Veewpot can show it: Next.js, Vite, React, Vue, Svelte, Astro, WordPress, plain HTML and live sites.</p></details>
+      <details class="rv"><summary>Can I test pages behind a login?</summary><p>Yes. Log in once and every device is logged in, including your phone. You can also log in through your own browser and bring the login back in one click.</p></details>
+      <details class="rv"><summary>Which devices are included?</summary><p>iPhone SE, 16 and 16 Pro Max, Pixel 9, Galaxy S24, iPad Mini, Air and Pro, MacBook Air, a 1366 laptop, and 1440 and 1080p desktops. Add any custom size you like.</p></details>
+    </div>
+  </section>
+
+  <section id="download" class="download">
+    <h2>See every screen. Ship with confidence.</h2>
+    <p class="lead">Download Veewpot free and check your next layout on every device in one go.</p>
+    <div class="dl-grid">
+      <a class="dl" data-os="mac-arm" href="downloads/Veewpot-0.1.0-mac-arm64.dmg"><b>Mac, Apple chip</b><span>M1, M2, M3, M4 and newer</span><em>Download .dmg</em></a>
+      <a class="dl" data-os="mac-intel" href="downloads/Veewpot-0.1.0-mac-x64.dmg"><b>Mac, Intel</b><span>Macs from before late 2020</span><em>Download .dmg</em></a>
+      <a class="dl" data-os="win" href="downloads/Veewpot-0.1.0-windows-setup.exe"><b>Windows</b><span>Windows 10 and 11, 64-bit</span><em>Download installer</em></a>
+    </div>
+    <p class="dl-note">Not sure which Mac you have? Apple menu, then About This Mac. "Chip" means Apple chip, "Processor" means Intel.</p>
+  </section>
+
+  <footer>
+    <a class="brand" href="#"><img src="icon.png" alt="" />Veewpot</a>
+    <span>Made by Zaane. © 2026</span>
+  </footer>
+
+  <script>
+    // Point the hero button at the right download for this computer
+    (function () {
+      var ua = navigator.userAgent, btn = document.getElementById('hero-dl'), label = btn.querySelector('span')
+      var isWin = /Windows/i.test(ua), isMac = /Macintosh|Mac OS X/i.test(ua)
+      var key = isWin ? 'win' : 'mac-arm'
+      if (isWin) label.textContent = 'Download for Windows'
+      else if (isMac) label.textContent = 'Download for Mac'
+      var card = document.querySelector('.dl[data-os="' + key + '"]')
+      if (isWin || isMac) { btn.href = card.getAttribute('href'); card.classList.add('rec') }
+    })()
+
+    // Decorative QR pattern
+    ;(function () {
+      var q = document.getElementById('qr'), p = '1110111101001110111010100101001011101101110000010101011101010111011100110001'
+      for (var i = 0; i < 49; i++) { var s = document.createElement('span'); if (p[i] === '0') s.className = 'o'; q.appendChild(s) }
+    })()
+
+    // Reveal sections as they scroll into view
+    ;(function () {
+      var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target) } }) }, { threshold: 0.12 })
+      document.querySelectorAll('.rv').forEach(function (el) { io.observe(el) })
+    })()
+  </script>
+</body>
+</html>
