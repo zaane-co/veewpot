@@ -15,7 +15,7 @@ const { fullPage: stitchFullPage } = require('./fullpage.cjs')
 
 const DEV_URL = process.env.VITE_DEV_URL
 const APP_DIR = path.join(__dirname, '..')
-const HOTKEY = 'Control+Shift+B'
+const HOTKEY = process.platform === 'win32' ? 'Control+Shift+Alt+V' : 'Control+Shift+B'
 let mainWindow = null
 let tray = null
 let rendererReady = false
@@ -251,6 +251,18 @@ ipcMain.handle('set-color-scheme', async (_e, { wcId, scheme }) => {
   } catch { return false }
 })
 ipcMain.on('set-app-theme', (_e, theme) => { nativeTheme.themeSource = theme })
+// Sign-in window: log in to the site in a full window that shares the devices' session
+ipcMain.handle('login-window', (e, url) => new Promise((resolve) => {
+  let host = url
+  try { host = new URL(url).host } catch {}
+  const win = new BrowserWindow({
+    width: 1100, height: 820, title: `Sign in to ${host}`, parent: BrowserWindow.fromWebContents(e.sender) || undefined,
+    webPreferences: { partition: 'persist:breakpoint', contextIsolation: true, nodeIntegration: false },
+  })
+  win.webContents.setWindowOpenHandler(() => ({ action: 'allow', overrideBrowserWindowOptions: { width: 520, height: 720, webPreferences: { partition: 'persist:breakpoint' } } }))
+  win.loadURL(url).catch(() => {})
+  win.on('closed', () => resolve(true))
+}))
 ipcMain.handle('login-browsers', () => browserLogin.listBrowsers())
 ipcMain.handle('login-open', (_e, { id, url }) => browserLogin.openInBrowser(id, url))
 ipcMain.handle('login-import', (_e, { id, url }) => browserLogin.importCookies(id, url, (c) => bpSession().cookies.set(c)))
@@ -273,7 +285,32 @@ ipcMain.on('popout', (_e, { id, name, url, width, height }) => {
 
 // ---------- grab the URL from the browser you're looking at ----------
 const osa = (script) => new Promise((r) => execFile('osascript', ['-e', script], { timeout: 3000 }, (_e, out) => r((out || '').trim())))
+// Windows: read the address bar of the browser in front, using accessibility (UI Automation)
+const WIN_URL_SCRIPT = `
+Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
+Add-Type @"
+using System; using System.Runtime.InteropServices;
+public class Fg { [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint p); }
+"@
+$h = [Fg]::GetForegroundWindow(); $procId = 0; [void][Fg]::GetWindowThreadProcessId($h, [ref]$procId)
+$name = (Get-Process -Id $procId).ProcessName
+if ($name -notmatch '^(chrome|msedge|brave|vivaldi|opera|arc)$') { exit }
+$root = [System.Windows.Automation.AutomationElement]::FromHandle($h)
+$cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Edit)
+$e = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cond)
+if ($e) { $e.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value }
+`
+function winBrowserUrl() {
+  const encoded = Buffer.from(WIN_URL_SCRIPT, 'utf16le').toString('base64')
+  return new Promise((r) => execFile('powershell', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', encoded],
+    { timeout: 6000 }, (_e, out) => {
+      const v = (out || '').trim().split(/\r?\n/).pop() || ''
+      r(!v ? '' : /^[a-z]+:\/\//i.test(v) ? v : 'https://' + v)
+    }))
+}
 async function frontBrowserUrl() {
+  if (process.platform === 'win32') return winBrowserUrl()
   const front = await osa('tell application "System Events" to get name of first application process whose frontmost is true')
   if (front === 'Safari') return osa('tell application "Safari" to get URL of front document')
   if (['Google Chrome', 'Brave Browser', 'Arc', 'Microsoft Edge', 'Chromium', 'Vivaldi', 'Opera'].includes(front)) {
@@ -289,6 +326,7 @@ async function grabFromBrowser() {
 
 // ---------- menu bar icon ----------
 function trayIcon() {
+  if (process.platform !== 'darwin') return nativeImage.createFromPath(path.join(__dirname, 'icon.png')).resize({ width: 16, height: 16 })
   const W = 36, H = 36, buf = Buffer.alloc(W * H * 4)
   const px = (x, y) => { const i = (y * W + x) * 4; buf[i + 3] = 255 }
   for (let y = 4; y < 32; y++) for (let x = 10; x < 26; x++) {

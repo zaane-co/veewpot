@@ -30,6 +30,8 @@ declare global {
       setColorScheme: (wcId: number, scheme: 'light' | 'dark' | null) => Promise<boolean>
       setAppTheme: (theme: 'system' | 'light' | 'dark') => void
       setSafeArea: (wcId: number, insets: { top: number; bottom: number } | null) => Promise<boolean>
+      platform: string
+      loginWindow: (url: string) => Promise<boolean>
       loginBrowsers: () => Promise<{ id: string; name: string }[]>
       loginOpen: (id: string, url: string) => Promise<void>
       loginImport: (id: string, url: string) => Promise<number>

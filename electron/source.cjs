@@ -9,7 +9,35 @@ const SKIP = ['node_modules', '.next', 'dist', 'build', 'out', '.git', '.turbo',
 const rootsFile = () => path.join(app.getPath('userData'), 'project-roots.json')
 const readRoots = () => { try { return JSON.parse(fs.readFileSync(rootsFile(), 'utf8')) } catch { return {} } }
 
+// Built-in search, used where grep isn't available (Windows)
+function nodeSearch(root, needle) {
+  const exts = new Set(EXT.map((e) => '.' + e))
+  const skip = new Set(SKIP)
+  const hits = []
+  let scanned = 0
+  const walk = (dir) => {
+    if (hits.length >= 5 || scanned > 20000) return
+    let entries
+    try { entries = fs.readdirSync(dir, { withFileTypes: true }) } catch { return }
+    for (const e of entries) {
+      if (hits.length >= 5) return
+      const f = path.join(dir, e.name)
+      if (e.isDirectory()) { if (!skip.has(e.name) && !e.name.startsWith('.')) walk(f); continue }
+      if (!exts.has(path.extname(e.name).toLowerCase())) continue
+      scanned++
+      let text
+      try { if (fs.statSync(f).size > 1.5e6) continue; text = fs.readFileSync(f, 'utf8') } catch { continue }
+      const i = text.indexOf(needle)
+      if (i >= 0) hits.push({ file: f, line: text.slice(0, i).split('\n').length })
+    }
+  }
+  walk(root)
+  hits.sort((a, b) => /\.min\.|\.html$/.test(a.file) - /\.min\.|\.html$/.test(b.file))
+  return hits.length ? { ...hits[0], count: hits.length } : null
+}
+
 function grep(root, needle) {
+  if (process.platform === 'win32') return Promise.resolve(nodeSearch(root, needle))
   return new Promise((res) => {
     const args = ['-rnIF', '-m', '1', ...EXT.map((e) => `--include=*.${e}`), ...SKIP.map((d) => `--exclude-dir=${d}`), '-e', needle, root]
     execFile('grep', args, { timeout: 8000, maxBuffer: 8 * 1024 * 1024 }, (_e, out) => {
@@ -40,7 +68,8 @@ async function resolveRoot({ pageUrl, staticRoot, staticPort, servers, win }) {
 }
 
 function open(root, file, line) {
-  shell.openExternal(`vscode://file${encodeURI(file)}:${line}`)
+  const f = file.replace(/\\/g, '/').replace(/^\/+/, '')
+  shell.openExternal(`vscode://file/${encodeURI(f)}:${line}`)
   return { ok: true, rel: path.relative(root, file), line }
 }
 

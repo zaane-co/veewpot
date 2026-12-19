@@ -361,6 +361,12 @@ export default function App() {
     const browsers = await window.breakpoint.loginBrowsers()
     setLogin({ browsers, id: browsers[0]?.id || '', busy: false })
   }
+  const signInWindow = async () => {
+    setLogin(null)
+    await window.breakpoint.loginWindow(current.current)
+    each((v) => v.reload())
+    showToast({ msg: 'Sign-in window closed. Devices reloaded with your login.' })
+  }
   const bringBack = async () => {
     if (!login) return
     const name = browserName
@@ -525,9 +531,7 @@ export default function App() {
           {login && (
             <div className="picker login">
               <h4>Log in through your browser</h4>
-              {login.browsers.length === 0 ? (
-                <p className="login-note">No Chrome, Brave, Arc or Edge found on this Mac.</p>
-              ) : (
+              {login.browsers.length === 0 ? null : (
                 <>
                   <div className="login-browsers">
                     {login.browsers.map((b) => (
@@ -540,8 +544,13 @@ export default function App() {
                   <button className="login-btn primary" disabled={login.busy} onClick={bringBack}>
                     {login.busy ? 'Bringing it back...' : "I'm logged in, bring it back"}
                   </button>
+                  <p className="login-divider">or</p>
                 </>
               )}
+              <p className="login-note">
+                <b>{login.browsers.length ? 'Sign in inside Veewpot.' : 'Sign in window.'}</b> Opens this site in a full window. Log in, then close it, and every device is logged in.
+              </p>
+              <button className="login-btn" onClick={signInWindow}>Open sign-in window</button>
             </div>
           )}
         </div>

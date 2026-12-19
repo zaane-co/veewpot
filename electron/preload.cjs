@@ -32,6 +32,8 @@ contextBridge.exposeInMainWorld('breakpoint', {
   setColorScheme: (wcId, scheme) => ipcRenderer.invoke('set-color-scheme', { wcId, scheme }),
   setAppTheme: (theme) => ipcRenderer.send('set-app-theme', theme),
   setSafeArea: (wcId, insets) => ipcRenderer.invoke('set-safe-area', { wcId, insets }),
+  platform: process.platform,
+  loginWindow: (url) => ipcRenderer.invoke('login-window', url),
   loginBrowsers: () => ipcRenderer.invoke('login-browsers'),
   loginOpen: (id, url) => ipcRenderer.invoke('login-open', { id, url }),
   loginImport: (id, url) => ipcRenderer.invoke('login-import', { id, url }),
