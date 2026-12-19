@@ -3,560 +3,657 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Veewpot: every screen, one scroll</title>
+  <title>Veewpot: see every screen at once</title>
   <meta name="description" content="Veewpot is a desktop app that shows your website on every phone, tablet and desktop at once, all in sync. For Mac and Windows." />
   <link rel="icon" href="icon.png" />
   <link rel="icon" type="image/svg+xml" href="veewpot-app-icon.svg" />
-  <meta property="og:title" content="Veewpot: every screen, one scroll" />
-  <meta property="og:description" content="See your website on every device at once, in sync." />
+  <meta property="og:title" content="Veewpot: see every screen at once" />
+  <meta property="og:description" content="Preview your website on every phone, tablet and desktop in one window, in sync." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@500;600&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --ink: #0a0a0b; --ink-2: #161618; --ink-3: #1f1f22; --paper: #ffffff; --soft: #f5f5f6; --soft-2: #ececee;
-      --line: #e8e8ea; --line-dark: #2a2a2e; --muted: #77777f; --faint: #a9a9b0;
-      --blue: #4f7cff; --cyan: #7ee8fa; --violet: #8b6cff; --green: #30a46c; --red: #e5484d; --orange: #f76b15; --yellow: #ffb224;
-      --wrap: min(1200px, calc(100vw - 48px));
+      --ink: #111113; --muted: #6b6b74; --faint: #b4b4bb; --line: #ececef; --card: #f4f4f5; --card-2: #ededef; --white: #fff;
+      --blue: #4f7cff; --indigo: #3d5afe; --green: #30a46c;
+      --wrap: min(1120px, calc(100vw - 40px)); --ease: cubic-bezier(.22, 1, .36, 1);
     }
     * { box-sizing: border-box; }
     html { scroll-behavior: smooth; }
-    body { margin: 0; font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: var(--ink); background: var(--paper); -webkit-font-smoothing: antialiased; font-size: 15px; }
+    body { margin: 0; font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: var(--ink); background: var(--white); -webkit-font-smoothing: antialiased; font-size: 15px; overflow-x: hidden; }
     a { color: inherit; text-decoration: none; }
-    h1, h2, h3, h4 { font-family: 'Inter Tight', Inter, sans-serif; font-weight: 500; letter-spacing: -0.035em; margin: 0; }
-    h2 { font-size: clamp(32px, 3.6vw, 46px); line-height: 1.08; }
-    .fade { color: var(--faint); }
-    .dark .fade { color: #7d7d86; }
+    img { display: block; max-width: 100%; }
+    h1, h2, h3, h4 { font-family: 'Inter Tight', Inter, sans-serif; font-weight: 600; letter-spacing: -0.03em; margin: 0; }
+    h2 { font-size: clamp(32px, 3.8vw, 48px); line-height: 1.08; }
+    h3 { font-size: 19px; letter-spacing: -0.02em; }
+    p { margin: 0; }
     .wrap { width: var(--wrap); margin: 0 auto; }
-    .muted { color: var(--muted); line-height: 1.6; }
-    section { padding: 120px 0; }
-    .pill { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 38px; padding: 0 18px; border-radius: 999px; font-size: 14px; font-weight: 500; transition: transform .15s, background .15s; white-space: nowrap; }
-    .pill:hover { transform: translateY(-1px); }
-    .pill-dark { background: var(--ink); color: #fff; }
-    .pill-white { background: #fff; color: var(--ink); }
-    .pill-line { border: 1px solid var(--line); background: #fff; }
-    .pill-glass { background: #ffffff1f; color: #fff; border: 1px solid #ffffff26; backdrop-filter: blur(8px); }
+    .muted { color: var(--muted); line-height: 1.65; }
+    section { padding: 110px 0; }
+    svg.i { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
 
-    /* announcement + nav */
-    .announce { background: var(--ink); color: #c9c9cf; height: 36px; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 13px; }
-    .announce b { background: #fff; color: var(--ink); font-size: 11px; font-weight: 600; padding: 2px 9px; border-radius: 999px; }
-    nav { position: sticky; top: 0; z-index: 40; background: #fff; border-bottom: 1px solid var(--line); }
-    nav .wrap { height: 64px; display: flex; align-items: center; gap: 24px; }
-    .logo { display: flex; align-items: center; gap: 8px; font-family: 'Inter Tight'; font-weight: 600; font-size: 19px; letter-spacing: -0.03em; }
-    .logo img { width: 40px; height: auto; }
-    footer .logo img { width: 44px; }
-    .links { flex: 1; display: flex; justify-content: center; gap: 30px; font-size: 14px; }
-    .links a:hover { color: var(--muted); }
-    .nav-cta { display: flex; gap: 8px; }
+    /* buttons and chips */
+    .btn { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 20px; border-radius: 999px; font-weight: 500; font-size: 14px; white-space: nowrap; transition: transform .25s var(--ease), box-shadow .25s var(--ease); }
+    .btn:hover { transform: translateY(-2px); box-shadow: 0 10px 24px #0000001f; }
+    .btn svg.i { width: 16px; height: 16px; }
+    .btn-dark { background: var(--ink); color: #fff; }
+    .btn-light { background: #fff; color: var(--ink); border: 1px solid var(--line); }
+    .btn-sm { height: 34px; padding: 0 14px; font-size: 13px; }
+    .mini { display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 10px; border-radius: 999px; background: var(--card-2); font-size: 12px; font-weight: 500; transition: background .2s; }
+    .mini:hover { background: #e2e2e5; }
+    .mini svg.i { width: 12px; height: 12px; stroke-width: 2.2; }
+    .badge { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 11px; font-weight: 600; }
+    .badge.soft { background: var(--card-2); color: var(--ink); }
+    .chip { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; border-radius: 999px; background: #fff; border: 1px solid var(--line); font-size: 13px; font-weight: 500; }
+    .chip svg.i { width: 15px; height: 15px; stroke-width: 2; }
+    .tile { width: 48px; height: 48px; border-radius: 13px; background: #fff; border: 1px solid var(--line); display: grid; place-items: center; box-shadow: 0 2px 6px #0000000a; }
+    .tile.big { width: 56px; height: 56px; border-radius: 15px; }
 
-    /* aurora card */
-    .aurora { position: relative; overflow: hidden; background: #000; color: #fff; border-radius: 18px; isolation: isolate; }
-    .aurora::before {
-      content: ''; position: absolute; inset: -30%; z-index: -1; filter: blur(46px);
-      background: linear-gradient(118deg, transparent 34%, #3b2cff 42%, var(--violet) 46%, #6fa8ff 50%, var(--cyan) 54%, #e9fbff 56%, var(--cyan) 58%, #4f7cff 63%, transparent 72%);
-      animation: drift 14s ease-in-out infinite alternate;
-    }
-    .aurora::after { content: ''; position: absolute; inset: 0; z-index: -1; background: radial-gradient(ellipse at 20% 15%, #000 0%, transparent 55%), radial-gradient(ellipse at 85% 95%, #000 0%, transparent 50%); }
-    @keyframes drift { from { transform: translate3d(-4%, 2%, 0) rotate(0deg); } to { transform: translate3d(4%, -3%, 0) rotate(3deg); } }
+    /* floating pill nav */
+    .nav { position: fixed; top: 16px; left: 50%; z-index: 50; transform: translateX(-50%); width: min(1080px, calc(100vw - 24px)); transition: width .5s var(--ease), top .5s var(--ease); }
+    .nav.small { width: min(820px, calc(100vw - 24px)); top: 12px; }
+    .nav-in { display: flex; align-items: center; gap: 16px; height: 60px; padding: 0 10px 0 20px; background: #ffffffeb; backdrop-filter: blur(14px); border: 1px solid var(--line); border-radius: 999px; box-shadow: 0 8px 30px #0000000f; }
+    .logo { display: flex; align-items: center; gap: 8px; font-family: 'Inter Tight'; font-weight: 600; font-size: 20px; letter-spacing: -0.03em; }
+    .logo img { width: 36px; }
+    .links { flex: 1; display: flex; justify-content: center; gap: 28px; font-size: 14px; font-weight: 500; }
+    .links a { position: relative; }
+    .links a::after { content: ''; position: absolute; left: 0; right: 0; bottom: -4px; height: 1.5px; background: var(--ink); transform: scaleX(0); transition: transform .3s var(--ease); }
+    .links a:hover::after { transform: scaleX(1); }
 
     /* hero */
-    .hero { margin: 6px 6px 0; min-height: min(calc(100vh - 106px), 860px); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 90px 24px 70px; }
-    .hero-mark { width: 150px; height: auto; margin-bottom: 36px; filter: drop-shadow(0 10px 40px #8fa2ff66); }
-    .hero h1 { font-size: clamp(44px, 6vw, 80px); line-height: 1.02; }
-    .hero p { color: #b5b5bd; font-size: 16px; line-height: 1.6; margin: 22px 0 34px; }
+    .hero { position: relative; padding: 170px 0 0; text-align: center; background: linear-gradient(#e8e8eb 0%, #f6f6f7 38%, #fff 70%); overflow: hidden; }
+    .stars { position: absolute; inset: 0; pointer-events: none; }
+    .stars i { position: absolute; width: 2px; height: 2px; border-radius: 50%; background: #9a9aa3; animation: twinkle 4s ease-in-out infinite; }
+    @keyframes twinkle { 50% { opacity: .15; } }
+    .pill-new { display: inline-flex; height: 26px; align-items: center; padding: 0 12px; border-radius: 999px; background: #fff; border: 1px solid var(--line); font-size: 12px; font-weight: 600; box-shadow: 0 2px 8px #0000000d; }
+    .hero h1 { font-size: clamp(44px, 5.6vw, 72px); line-height: 1.04; margin: 22px auto 20px; max-width: 820px; }
+    .hero .sub { color: #55555d; font-size: 17px; line-height: 1.6; max-width: 520px; margin: 0 auto 30px; }
     .hero .cta { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
-    .hero .pill { height: 44px; padding: 0 22px; font-size: 15px; }
-    .hero-shot { width: min(1120px, 100%); margin-top: 64px; padding: 6px; border-radius: 16px; background: #ffffff14; border: 1px solid #ffffff22; box-shadow: 0 40px 120px #000a; }
-    .hero-shot img { display: block; width: 100%; border-radius: 11px; }
-    .view.img { margin: -12px; } .view.img img { display: block; width: 100%; border-radius: 9px; }
-    .role-shot { position: absolute; inset: 24px 0 0 24px; width: calc(100% - 24px); height: calc(100% - 24px); object-fit: cover; object-position: left top; border-radius: 12px 0 0 0; border: 1px solid var(--line); box-shadow: 0 20px 60px #0000001a; }
+    .reel { margin-top: 64px; overflow: hidden; mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
+    .reel-track { display: flex; align-items: flex-end; gap: 22px; width: max-content; animation: reel 48s linear infinite; padding-bottom: 20px; }
+    .reel:hover .reel-track { animation-play-state: paused; }
+    @keyframes reel { to { transform: translateX(-50%); } }
+    .reel-card { border-radius: 22px; overflow: hidden; background: #f3f4f7; box-shadow: 0 20px 50px #00000017; flex-shrink: 0; transition: transform .5s var(--ease); }
+    .reel-card:hover { transform: translateY(-8px); }
+    .reel-card img { height: 100%; width: auto; }
+    .reel-card.p { height: 390px; } .reel-card.t { height: 420px; } .reel-card.d { height: 330px; }
 
-    /* marquee */
-    .marquee { overflow: hidden; padding: 28px 0; border-bottom: 1px solid var(--line); mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); }
-    .track { display: flex; gap: 64px; width: max-content; animation: slide 38s linear infinite; }
-    .track span { display: inline-flex; align-items: center; gap: 10px; font-family: 'Inter Tight'; font-weight: 600; font-size: 19px; letter-spacing: -0.02em; color: #2b2b30; }
-    .track span i { width: 22px; height: 22px; border-radius: 6px; background: var(--ink); display: inline-block; }
-    .track span:nth-child(3n) i { border-radius: 50%; }
-    .track span:nth-child(3n+1) i { border-radius: 4px; transform: rotate(45deg) scale(.8); }
-    @keyframes slide { to { transform: translateX(-50%); } }
+    /* section heads */
+    .head { text-align: center; max-width: 640px; margin: 0 auto 54px; }
+    .head .tile { margin: 0 auto 22px; }
+    .head p { margin-top: 16px; }
+    .ghost { display: block; color: #e6e6e9; font-size: .86em; margin-bottom: -6px; }
 
-    /* statement + stats */
-    .statement { text-align: center; padding-top: 110px; padding-bottom: 60px; }
-    .statement p { font-family: 'Inter Tight'; font-size: clamp(24px, 2.6vw, 34px); line-height: 1.3; letter-spacing: -0.025em; max-width: 820px; margin: 0 auto; }
-    .statement .w { color: #cfcfd4; transition: color .3s; }
-    .statement .w.on { color: var(--ink); }
-    .stats { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 90px; }
-    .stat { text-align: center; padding: 6px 20px; border-left: 1px solid var(--line); }
-    .stat:first-child { border-left: 0; }
-    .stat b { display: block; font-family: 'Inter Tight'; font-weight: 400; font-size: 40px; letter-spacing: -0.04em; }
-    .stat span { color: var(--muted); font-size: 13px; }
+    /* bento */
+    .bento { display: grid; grid-template-columns: 1fr 1fr 1fr; grid-template-rows: auto auto auto; gap: 14px; }
+    .card { background: var(--card); border-radius: 26px; padding: 30px; position: relative; overflow: hidden; transition: transform .5s var(--ease), box-shadow .5s var(--ease); }
+    .card:hover { transform: translateY(-4px); box-shadow: 0 18px 40px #0000000f; }
+    .card h3 { margin: 18px 0 8px; }
+    .card p.muted { font-size: 14px; }
+    .card .mini { margin-top: 16px; }
+    .card .badge { position: absolute; right: 22px; top: 22px; }
+    .b1 { grid-row: 1 / 3; text-align: center; padding-bottom: 0; display: flex; flex-direction: column; align-items: center; }
+    .b1 .tile { margin-top: 18px; }
+    .b1 .phone { margin-top: 26px; width: 220px; border-radius: 32px 32px 0 0; overflow: hidden; box-shadow: 0 -6px 30px #0000001a; transform: translateY(14px); transition: transform .6s var(--ease); }
+    .b1:hover .phone { transform: translateY(0); }
+    .b2 { grid-column: 2 / 4; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .icon-wall { display: grid; grid-template-columns: repeat(3, 56px); gap: 14px; justify-content: end; margin: -40px -6px -40px 0; mask-image: linear-gradient(transparent, #000 25%, #000 75%, transparent); }
+    .icon-wall span { width: 56px; height: 56px; border-radius: 15px; background: #fff; border: 1px solid var(--line); display: grid; place-items: center; font-family: 'Inter Tight'; font-weight: 600; font-size: 13px; color: #2b2b30; transition: transform .4s var(--ease); }
+    .icon-wall span.dim { color: #c4c4ca; background: #f9f9fa; }
+    .icon-wall span:hover { transform: scale(1.08); }
+    .b3 .devs { display: flex; gap: 6px; margin-top: 8px; }
+    .b3 .devs span { width: 34px; height: 34px; border-radius: 9px; background: #fff; border: 1px solid var(--line); display: grid; place-items: center; }
+    .b3 .devs svg.i { width: 17px; height: 17px; }
+    .b4 { grid-row: 2 / 4; grid-column: 3; text-align: center; display: flex; flex-direction: column; align-items: center; }
+    .list { width: 100%; margin-top: 24px; background: #fff; border-radius: 18px; padding: 16px; text-align: left; box-shadow: 0 8px 24px #0000000a; }
+    .list small { color: var(--muted); font-size: 12px; display: block; margin-bottom: 8px; }
+    .row { display: flex; align-items: center; gap: 10px; padding: 9px 4px; font-size: 13px; border-radius: 10px; transition: background .2s; }
+    .row:hover { background: var(--card); }
+    .row b { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: 11px; }
+    .row em { margin-left: auto; font-style: normal; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .row i.live { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+    .b5 { grid-column: 1 / 3; display: grid; grid-template-columns: 1fr 1.2fr; gap: 26px; align-items: center; }
+    .b5 .shot { border-radius: 16px; overflow: hidden; box-shadow: 0 14px 34px #00000014; }
 
-    /* features: tabs + visual */
-    .split { display: grid; grid-template-columns: 1fr 1.15fr; gap: 56px; align-items: start; }
-    .split > div:first-child p.muted { max-width: 340px; margin: 18px 0 40px; }
-    .tabs { border-top: 1px solid var(--line); }
-    .tab { border-bottom: 1px solid var(--line); padding: 18px 0; cursor: pointer; position: relative; }
-    .tab h4 { display: flex; align-items: center; gap: 12px; font-size: 19px; color: var(--faint); transition: color .2s; }
-    .tab h4 svg { width: 18px; height: 18px; stroke: currentColor; }
-    .tab p { color: var(--muted); line-height: 1.6; margin: 0; max-height: 0; overflow: hidden; transition: max-height .4s ease, margin .4s; }
-    .tab.on h4 { color: var(--ink); }
-    .tab.on p { max-height: 120px; margin-top: 10px; }
-    .tab .bar { position: absolute; left: 0; bottom: -1px; height: 2px; width: 0; background: var(--ink); }
-    .tab.on .bar { animation: progress 6s linear forwards; }
-    @keyframes progress { to { width: 100%; } }
-    .visual { min-height: 520px; display: grid; place-items: center; padding: 40px; position: sticky; top: 100px; }
-    .panel { width: min(600px, 100%); background: #fff; color: var(--ink); border-radius: 14px; padding: 18px; box-shadow: 0 30px 80px #0008; border: 6px solid #ffffff33; background-clip: padding-box; }
-    .panel-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px; }
-    .panel-head b { font-weight: 600; font-size: 15px; }
-    .panel-head span { color: var(--muted); font-size: 12px; }
-    .prow { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); font-size: 13px; }
-    .prow .dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
-    .prow .t { flex: 1; }
-    .prow .t small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
-    .prow .ok { width: 18px; height: 18px; border-radius: 50%; background: var(--ink); color: #fff; display: grid; place-items: center; font-size: 11px; }
-    .view { display: none; } .view.on { display: block; animation: pop .35s ease; }
-    @keyframes pop { from { opacity: 0; transform: translateY(10px) scale(.98); } }
-    .qr { width: 120px; height: 120px; display: grid; grid-template-columns: repeat(9, 1fr); gap: 2px; padding: 8px; background: #fff; border: 1px solid var(--line); border-radius: 10px; margin: 6px auto 12px; }
-    .qr i { background: var(--ink); border-radius: 1px; } .qr i.o { background: transparent; }
-    .mono { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 12px; background: var(--soft); border-radius: 8px; padding: 10px 12px; }
+    /* alternating feature rows */
+    .feat { display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: center; padding: 50px 0; }
+    .feat.rev .copy { order: 2; }
+    .copy .tile { margin-bottom: 26px; }
+    .copy h2 { margin-bottom: 22px; max-width: 440px; }
+    .copy p.muted { max-width: 380px; margin-bottom: 26px; }
+    .fill .w { color: #d6d6db; transition: color .35s; }
+    .fill .w.on { color: var(--ink); }
+    .visual { display: flex; flex-direction: column; gap: 12px; }
+    .stage { background: var(--card); border-radius: 26px; padding: 34px; min-height: 340px; display: grid; place-items: center; overflow: hidden; position: relative; }
+    .note { display: flex; align-items: center; gap: 16px; padding: 18px 20px; border: 1px solid var(--line); border-radius: 20px; background: #fff; }
+    .note h4 { font-family: 'Inter Tight'; font-size: 16px; letter-spacing: -0.02em; margin-bottom: 3px; }
+    .note p { color: var(--muted); font-size: 13px; }
+    .float { animation: float 6s ease-in-out infinite; }
+    @keyframes float { 50% { transform: translateY(-10px); } }
+    .shot-card { background: #fff; border-radius: 18px; padding: 8px; box-shadow: 0 20px 50px #00000014; }
+    .shot-card img { border-radius: 12px; }
+    .stack { position: relative; width: 100%; height: 300px; }
+    .stack .s1 { position: absolute; left: 4%; top: 30px; width: 66%; border-radius: 14px; overflow: hidden; box-shadow: 0 24px 50px #0000001f; transform: rotate(-6deg); transition: transform .6s var(--ease); }
+    .stack .s2 { position: absolute; right: 6%; top: 0; width: 30%; border-radius: 22px; overflow: hidden; box-shadow: 0 24px 50px #00000026; transform: rotate(5deg); transition: transform .6s var(--ease); }
+    .stage:hover .s1 { transform: rotate(-2deg) translateY(-6px); } .stage:hover .s2 { transform: rotate(1deg) translateY(-10px); }
+    .lockpin { position: absolute; right: 2%; top: -8px; width: 40px; height: 40px; border-radius: 50%; background: var(--ink); color: #fff; display: grid; place-items: center; box-shadow: 0 8px 20px #0003; z-index: 2; }
+    .lockpin svg.i { width: 17px; height: 17px; stroke-width: 2.2; }
+    .ui { width: min(360px, 100%); display: flex; flex-direction: column; gap: 10px; }
+    .ui-row { display: flex; align-items: center; gap: 12px; background: #fff; border-radius: 16px; padding: 14px 16px; box-shadow: 0 6px 18px #0000000a; font-size: 13px; }
+    .ui-row small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+    .ui-row .r { margin-left: auto; font-weight: 600; }
+    .ui-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .ui-two .ui-row { flex-direction: column; align-items: flex-start; gap: 6px; }
+    .switch { width: 34px; height: 20px; border-radius: 999px; background: var(--ink); position: relative; display: block; }
+    .switch::after { content: ''; position: absolute; top: 3px; left: 17px; width: 14px; height: 14px; border-radius: 50%; background: #fff; animation: flip 4s ease-in-out infinite; }
+    @keyframes flip { 0%, 40% { left: 17px; } 50%, 90% { left: 3px; } 100% { left: 17px; } }
+    .seg2 { display: flex; background: var(--card); border-radius: 999px; padding: 3px; font-size: 12px; }
+    .seg2 span { padding: 4px 10px; border-radius: 999px; color: var(--muted); }
+    .seg2 span.on { background: var(--ink); color: #fff; }
 
-    /* steps */
-    .head-row { display: flex; justify-content: space-between; align-items: end; gap: 40px; margin-bottom: 48px; }
-    .head-row p { max-width: 330px; margin: 0; font-size: 14px; }
-    .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-    .step-vis { background: var(--ink); border-radius: 16px; height: 260px; padding: 22px; overflow: hidden; position: relative; }
-    .mini { background: var(--ink-3); border-radius: 12px; padding: 14px; color: #fff; font-size: 13px; }
-    .mini small { display: block; color: #8a8a93; font-size: 12px; margin-top: 2px; }
-    .mini-row { display: flex; align-items: center; gap: 10px; background: #2a2a2e; border-radius: 8px; padding: 9px 10px; margin-top: 8px; font-size: 12px; color: #d6d6dc; }
-    .mini-row i { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
-    .mini-row .chk { width: 15px; height: 15px; border-radius: 4px; background: var(--blue); display: grid; place-items: center; font-size: 10px; color: #fff; font-style: normal; }
-    .mini-row .chk.off { background: #3a3a40; }
-    .tiny-devs { display: flex; align-items: flex-end; gap: 10px; justify-content: center; height: 170px; }
-    .td { background: #fff; border: 4px solid #000; outline: 1px solid #3a3a40; overflow: hidden; }
-    .td div { animation: tdscroll 6s ease-in-out infinite; padding: 6px; }
-    .td i { display: block; height: 6px; border-radius: 3px; background: #d4d7de; margin: 5px 0; }
-    .td i.b { height: 26px; background: var(--blue); border-radius: 5px; }
-    @keyframes tdscroll { 0%, 15% { transform: translateY(0); } 50%, 65% { transform: translateY(-40%); } 100% { transform: translateY(0); } }
-    .step-card { border: 1px solid var(--line); border-radius: 14px; padding: 18px; margin-top: 10px; }
-    .step-card h4 { display: flex; justify-content: space-between; font-family: Inter; font-weight: 500; font-size: 15px; letter-spacing: 0; margin-bottom: 8px; }
-    .step-card p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
+    /* band */
+    .band { background: var(--card); border-radius: 30px; padding: 56px; display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: center; }
+    .band h2 { font-size: clamp(28px, 3vw, 38px); margin: 18px 0 26px; }
+    .band .tagline { display: flex; gap: 8px; flex-wrap: wrap; }
+    .stackcard { background: #fff; border-radius: 22px; padding: 30px; text-align: center; box-shadow: 0 10px 30px #0000000a; }
+    .stackcard small { color: var(--muted); font-size: 13px; }
+    .names { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px 10px; margin-top: 24px; }
+    .names span { display: flex; align-items: center; justify-content: center; gap: 8px; font-family: 'Inter Tight'; font-weight: 600; font-size: 18px; letter-spacing: -0.02em; color: #2b2b30; }
+    .names span i { width: 18px; height: 18px; border-radius: 5px; background: var(--ink); display: inline-block; }
+    .names span:nth-child(2n) i { border-radius: 50%; }
+    .names span:nth-child(3n) i { transform: rotate(45deg) scale(.8); border-radius: 3px; }
 
-    /* works with grid */
-    .works { text-align: center; }
-    .works p.muted { max-width: 460px; margin: 18px auto 44px; }
-    .icon-grid { display: grid; grid-template-columns: repeat(8, 64px); gap: 18px; justify-content: center; }
-    .icon-grid span { width: 64px; height: 64px; border-radius: 16px; border: 1px solid var(--line); display: grid; place-items: center; font-family: 'Inter Tight'; font-weight: 600; font-size: 14px; color: #3a3a40; background: #fff; transition: transform .2s; }
-    .icon-grid span:hover { transform: translateY(-3px); }
+    /* showcase slider */
+    .show { position: relative; height: 470px; margin-top: 10px; overflow: hidden; }
+    .slide { position: absolute; top: 10px; left: 50%; width: min(820px, 80vw); border-radius: 26px; overflow: hidden; box-shadow: 0 30px 70px #0000001f; transition: transform .9s var(--ease), opacity .9s var(--ease), filter .9s var(--ease); }
+    .slide img { width: 100%; }
+    .dots { display: flex; justify-content: center; gap: 6px; margin-top: 18px; }
+    .dots button { width: 8px; height: 8px; border-radius: 999px; border: 0; background: #d4d4d9; padding: 0; cursor: pointer; transition: width .4s var(--ease), background .4s; }
+    .dots button.on { width: 26px; background: var(--ink); }
 
-    /* dark bento */
-    .dark-block { margin: 0 6px; padding: 110px 0; }
-    .dark-block::before { opacity: .35; }
-    .dark-block .center { text-align: center; margin-bottom: 56px; }
-    .dark-block .center p { color: #8a8a93; max-width: 420px; margin: 18px auto 0; line-height: 1.6; }
-    .bento { display: grid; grid-template-columns: 1fr 1.6fr 1fr; grid-template-rows: 290px 290px; gap: 10px; }
-    .b { background: var(--ink-2); border: 1px solid #1f1f23; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; justify-content: space-between; color: #fff; }
-    .b svg { width: 30px; height: 30px; stroke: #fff; stroke-width: 1.3; fill: none; }
-    .b h4 { font-family: Inter; font-weight: 500; font-size: 15px; letter-spacing: 0; margin-bottom: 6px; }
-    .b p { margin: 0; color: #8a8a93; font-size: 13px; line-height: 1.55; }
-    .b.tall { grid-row: span 2; }
-    .b code { font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: #c9c9cf; background: #222226; padding: 8px 10px; border-radius: 8px; display: block; margin-top: 12px; }
+    /* tools */
+    .tools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .tools .card { padding: 28px; }
+    .tools .card h3 { margin-top: 60px; }
+    .wide { margin-top: 14px; display: flex; align-items: center; gap: 18px; padding: 20px 22px; border: 1px solid var(--line); border-radius: 22px; transition: box-shadow .4s var(--ease); }
+    .wide:hover { box-shadow: 0 14px 34px #0000000d; }
+    .wide h4 { font-family: 'Inter Tight'; font-size: 17px; letter-spacing: -0.02em; margin-bottom: 3px; }
+    .wide p { color: var(--muted); font-size: 14px; }
+    .wide .mini { margin-left: auto; }
+    kbd { font-family: ui-monospace, Menlo, monospace; font-size: 12px; background: #fff; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 6px; padding: 2px 6px; }
+    code.term { display: block; margin-top: 14px; font-family: ui-monospace, Menlo, monospace; font-size: 12px; background: #fff; border-radius: 10px; padding: 10px 12px; border: 1px solid var(--line); }
 
-
-    /* isometric scenes in the desktop bento */
-    .b.has-iso { justify-content: flex-end; overflow: hidden; position: relative; }
-    .iso { flex: 1; position: relative; min-height: 0; display: grid; place-items: center; margin: -24px -24px 6px; }
-    .scene { position: relative; width: 0; height: 0; transform: rotateX(56deg) rotateZ(-40deg) scale(var(--s, 1)); transform-style: preserve-3d; }
-    .slab { position: absolute; border-radius: 10px; background: #25252b; border: 1px solid #3c3c45; transform-style: preserve-3d;
-      box-shadow: 1px 1px 0 #151518, 2px 2px 0 #151518, 3px 3px 0 #151518, 4px 4px 0 #151518, 5px 5px 0 #151518, 6px 6px 0 #151518, 22px 22px 34px #000c;
-      animation: bob 6s ease-in-out infinite; }
-    @keyframes bob { 0%, 100% { transform: translateZ(var(--z)); } 50% { transform: translateZ(calc(var(--z) + 12px)); } }
-    .scr { position: absolute; inset: 5px; border-radius: 6px; background: #f3f4f7; overflow: hidden; }
-    .feed { padding: 6px; animation: feed 6s cubic-bezier(.65,0,.35,1) infinite; }
-    .feed i { display: block; height: 5px; border-radius: 3px; background: #cdd1da; margin-bottom: 5px; }
-    .feed i.hl { height: 22px; background: #4f7cff; } .feed i.sm { width: 60%; }
-    @keyframes feed { 0%, 12% { transform: translateY(0); } 42%, 58% { transform: translateY(-48%); } 88%, 100% { transform: translateY(0); } }
-    .tag { position: absolute; left: 0; top: -22px; font: 600 9px/1 Inter, sans-serif; color: #fff; background: #4f7cff; padding: 4px 7px; border-radius: 5px; white-space: nowrap; transform: translateZ(10px); }
-    .tag.alt { background: #8fa2ff; color: #0e1116; }
-    .wire { position: absolute; height: 2px; background: #3c3c45; transform: translateZ(10px); }
-    .wire::after { content: ''; position: absolute; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: #8fa2ff; box-shadow: 0 0 12px #8fa2ff; animation: travel 2.4s ease-in-out infinite; }
-    @keyframes travel { 0% { left: 0; } 50% { left: calc(100% - 8px); } 100% { left: 0; } }
-    .slab.locked { border-color: #8fa2ff; } .slab.locked .feed { animation: none; }
-    .pin { position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; background: #4f7cff; display: grid; place-items: center; transform: translateZ(22px); box-shadow: 0 0 0 4px #25252b; }
-    .pin svg { width: 15px; height: 15px; }
-    .term { background: #111114; }
-    .term-bar { display: flex; gap: 4px; padding: 7px 8px; border-bottom: 1px solid #2a2a30; } .term-bar i { width: 6px; height: 6px; border-radius: 50%; background: #3c3c45; }
-    .cmd { padding: 9px 9px 4px; font: 9px/1.4 ui-monospace, Menlo, monospace; color: #e8eaef; }
-    .cmd span { display: inline-block; overflow: hidden; white-space: nowrap; vertical-align: bottom; border-right: 2px solid #8fa2ff; animation: type 7s steps(14) infinite; }
-    @keyframes type { 0% { width: 0; } 35%, 100% { width: 14ch; } }
-    .out { padding: 0 9px; font: 9px/1.4 ui-monospace, Menlo, monospace; color: #8fa2ff; animation: show 7s steps(1) infinite; }
-    @keyframes show { 0%, 38% { opacity: 0; } 40%, 100% { opacity: 1; } }
-    .slab.rise { animation: rise 7s cubic-bezier(.2,.8,.2,1) infinite; }
-    @keyframes rise { 0%, 40% { transform: translateZ(0); } 52% { transform: translateZ(34px); } 62%, 90% { transform: translateZ(16px); } 100% { transform: translateZ(0); } }
-    .slab.layer { animation: split 6s cubic-bezier(.65,0,.35,1) infinite; }
-    @keyframes split { 0%, 15%, 85%, 100% { transform: translateZ(0); } 40%, 60% { transform: translateZ(var(--lift)); } }
-    .layer.body { background: #0b0b0d; border-color: #4a4a54; border-radius: 18px; }
-    .layer.page { background: transparent; border-color: transparent; box-shadow: none; } .layer.page .scr { inset: 6px; border-radius: 12px; }
-    .layer.glass { background: transparent; border: 1.5px solid #8fa2ff; border-radius: 18px; box-shadow: none; }
-    .isl { position: absolute; left: 50%; top: 9px; width: 30px; height: 9px; margin-left: -15px; border-radius: 6px; background: #0b0b0d; }
-    .hb { position: absolute; left: 50%; bottom: 8px; width: 34px; height: 3px; margin-left: -17px; border-radius: 2px; background: #0b0b0d; }
-
-    /* roles: tabs + preview */
-    .roles .preview { border-radius: 16px; background: var(--soft); border: 1px solid var(--line); height: 440px; overflow: hidden; position: relative; }
-    .app { position: absolute; inset: 24px 24px -40px 24px; background: #fff; border-radius: 12px; border: 1px solid var(--line); box-shadow: 0 20px 60px #0000001a; overflow: hidden; }
-    .app-bar { height: 38px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 8px; padding: 0 12px; }
-    .app-bar i { width: 9px; height: 9px; border-radius: 50%; background: var(--soft-2); }
-    .app-bar span { flex: 1; height: 22px; border-radius: 6px; background: var(--soft); margin-left: 8px; font-size: 11px; color: var(--muted); display: flex; align-items: center; padding: 0 10px; }
-    .app-body { display: flex; gap: 14px; padding: 18px; align-items: flex-end; height: calc(100% - 38px); background: #fafafb; }
-    .ad { background: #fff; border: 5px solid var(--ink); border-radius: 18px; flex-shrink: 0; overflow: hidden; }
-    .ad.p { width: 92px; height: 190px; } .ad.t { width: 150px; height: 210px; border-radius: 12px; } .ad.d { flex: 1; height: 230px; border-radius: 8px; border-width: 4px; }
-    .ad div { padding: 8px; } .ad i { display: block; height: 7px; border-radius: 4px; background: #dfe2e8; margin: 6px 0; } .ad i.b { height: 40px; background: var(--blue); border-radius: 6px; }
-    .ad.warn { outline: 3px solid var(--red); outline-offset: 3px; }
-    .role-note { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: #fff; font-size: 12px; padding: 8px 12px; border-radius: 999px; white-space: nowrap; box-shadow: 0 10px 30px #0004; }
-
-    /* private grid */
-    .priv { display: grid; grid-template-columns: 1fr 1.3fr; gap: 56px; }
-    .priv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .pg { display: flex; flex-direction: column; gap: 8px; }
-    .pg .lbl { background: var(--soft); border-radius: 10px; padding: 14px 16px; font-size: 14px; font-weight: 500; display: flex; align-items: center; gap: 10px; }
-    .pg .lbl i { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--muted); }
-    .pg .desc { border: 1px solid var(--line); border-radius: 10px; padding: 16px; color: var(--muted); font-size: 13px; line-height: 1.6; min-height: 84px; }
-
-    /* downloads (pricing style) */
-    .center-head { text-align: center; margin-bottom: 28px; }
-    .seg { display: inline-flex; background: var(--soft); border-radius: 999px; padding: 4px; margin: 0 auto 36px; font-size: 13px; }
-    .seg span { padding: 6px 14px; border-radius: 999px; color: var(--muted); }
-    .seg span.on { background: #fff; color: var(--ink); box-shadow: 0 1px 3px #0000001a; }
-    .tiers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-    .tier-top { border-radius: 14px; padding: 22px; background: var(--soft); min-height: 200px; display: flex; flex-direction: column; }
-    .tier-top h4 { font-family: Inter; font-weight: 500; font-size: 17px; letter-spacing: 0; display: flex; justify-content: space-between; align-items: center; }
-    .tier-top h4 em { font-style: normal; font-size: 10px; font-weight: 600; letter-spacing: .06em; background: #fff; color: var(--ink); padding: 3px 8px; border-radius: 999px; }
-    .tier-top p { color: var(--muted); font-size: 13px; margin: 6px 0 20px; }
-    .tier-top .price { font-family: 'Inter Tight'; font-size: 40px; letter-spacing: -0.04em; margin-top: auto; }
-    .tier-top .price small { font-size: 14px; color: var(--muted); letter-spacing: 0; }
-    .tier-top .pill { width: 100%; margin-top: 18px; height: 42px; }
-    .tier.hot .tier-top { border-radius: 14px; }
-    .tier.hot .tier-top p, .tier.hot .tier-top .price small { color: #b5b5bd; }
-    .tier ul { list-style: none; margin: 10px 0 0; padding: 18px 22px; border: 1px solid var(--line); border-radius: 14px; font-size: 13px; }
-    .tier li { display: flex; gap: 10px; padding: 6px 0; }
-    .tier li::before { content: '✓'; font-weight: 600; }
+    /* pricing */
+    .chips { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 24px; }
+    .plans { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; width: min(720px, 100%); margin: 0 auto; }
+    .plan { border-radius: 26px; padding: 8px; background: var(--card); position: relative; overflow: hidden; }
+    .plan.dark { background: linear-gradient(#111318d9, #111318f2), #1b1d24 url(shots/app-dark.jpg) center / cover; }
+    .plan-top { padding: 14px 16px 12px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
+    .plan.dark .plan-top { color: #fff; }
+    .plan.dark .badge { background: #fff; color: var(--ink); }
+    .plan-in { background: #fff; border-radius: 20px; padding: 26px; }
+    .price { font-family: 'Inter Tight'; font-weight: 600; font-size: 44px; letter-spacing: -0.04em; }
+    .per { font-weight: 600; font-size: 13px; margin-top: 2px; }
+    .plan-in > small { color: var(--muted); font-size: 12px; }
+    .plan-in .btn { width: 100%; justify-content: center; margin: 22px 0 18px; }
+    .plan-in .btn-grey { background: var(--card-2); }
+    .checks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; font-size: 13px; font-weight: 500; }
+    .checks li { display: flex; gap: 10px; align-items: center; }
+    .checks li b { width: 18px; height: 18px; border-radius: 50%; background: var(--ink); color: #fff; display: grid; place-items: center; }
+    .checks li b svg.i { width: 11px; height: 11px; stroke-width: 3; }
+    .alt-link { display: block; text-align: center; font-size: 12px; color: var(--muted); margin-top: 16px; }
+    .alt-link a { text-decoration: underline; color: var(--ink); }
+    .secure { width: min(720px, 100%); margin: 14px auto 0; background: var(--card); border-radius: 20px; padding: 18px; display: flex; gap: 14px; align-items: center; justify-content: center; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+    .secure .chip { color: var(--ink); }
+    .secure .chip svg.i { color: var(--green); }
 
     /* faq */
-    .faq { display: grid; grid-template-columns: 1fr 1.2fr; gap: 56px; }
-    .faq p.muted { max-width: 330px; margin-top: 18px; font-size: 14px; }
-    details { border-top: 1px solid var(--line); padding: 18px 0; }
-    details:last-child { border-bottom: 1px solid var(--line); }
-    summary { list-style: none; cursor: pointer; font-weight: 500; display: flex; justify-content: space-between; gap: 20px; }
+    .faq { background: var(--card); border-radius: 30px; padding: 60px; display: grid; grid-template-columns: 1fr 1.1fr; gap: 56px; }
+    .faq h2 { font-size: clamp(28px, 3vw, 38px); margin: 22px 0 16px; }
+    .faq .chipsl { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 24px; }
+    details { border-bottom: 1px solid #e0e0e4; padding: 20px 0; }
+    details:first-child { padding-top: 0; }
+    summary { list-style: none; cursor: pointer; font-weight: 500; display: flex; justify-content: space-between; gap: 20px; align-items: center; }
     summary::-webkit-details-marker { display: none; }
-    summary::after { content: ''; width: 8px; height: 8px; border-right: 1.5px solid var(--ink); border-bottom: 1.5px solid var(--ink); transform: rotate(45deg); margin-top: 3px; transition: transform .2s; flex-shrink: 0; }
-    details[open] summary::after { transform: rotate(-135deg); margin-top: 8px; }
-    details p { color: var(--muted); line-height: 1.65; margin: 12px 0 0; font-size: 14px; }
+    summary svg.i { width: 18px; height: 18px; transition: transform .35s var(--ease); }
+    details[open] summary svg.i { transform: rotate(45deg); }
+    details p { color: var(--muted); line-height: 1.65; margin-top: 12px; font-size: 14px; }
 
-    /* final cta + footer */
-    .final { margin: 0 6px; text-align: center; padding: 140px 24px; border-radius: 18px 18px 0 0; }
-    .final h2 { font-size: clamp(36px, 4.5vw, 60px); }
-    .final p { color: #b5b5bd; margin: 18px 0 30px; }
-    footer { background: var(--ink); color: #fff; margin: 0 6px 6px; border-radius: 0 0 18px 18px; padding: 70px 0 28px; overflow: hidden; }
-    .foot-top { display: flex; justify-content: space-between; gap: 40px; flex-wrap: wrap; }
-    .foot-top p { color: #8a8a93; max-width: 320px; line-height: 1.6; font-size: 14px; margin-top: 18px; }
-    .cols { display: flex; gap: 70px; font-size: 13px; }
-    .cols div { display: flex; flex-direction: column; gap: 10px; }
-    .cols b { color: #6c6c74; font-weight: 400; margin-bottom: 4px; }
-    .giant { font-family: 'Inter Tight'; font-weight: 600; font-size: clamp(90px, 20vw, 290px); letter-spacing: -0.06em; line-height: .8; color: #1c1c1f; margin: 70px 0 0; white-space: nowrap; user-select: none; }
-    .foot-bottom { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; color: #8a8a93; font-size: 12px; border-top: 1px solid #222226; padding-top: 22px; margin-top: 10px; }
+    /* changelog */
+    .posts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .post { border: 1px solid var(--line); border-radius: 22px; padding: 24px; display: flex; flex-direction: column; gap: 22px; transition: transform .4s var(--ease), box-shadow .4s var(--ease); }
+    .post:hover { transform: translateY(-4px); box-shadow: 0 16px 36px #0000000f; }
+    .post h3 { font-size: 18px; line-height: 1.35; }
+    .post .meta { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; margin-top: auto; }
+    .post .meta svg.i { width: 15px; height: 15px; }
+    .post .meta .mini { margin-left: auto; }
 
-    .rv { opacity: 0; transform: translateY(16px); transition: opacity .7s ease, transform .7s ease; }
-    .rv.in { opacity: 1; transform: none; }
+    /* cta */
+    .cta-card { position: relative; border-radius: 30px; overflow: hidden; min-height: 440px; display: flex; align-items: center; padding: 60px; background: #14161c url(shots/app-dark.jpg) center / cover; isolation: isolate; }
+    .cta-card::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, #0d0f14 0%, #0d0f14ee 38%, #0d0f1499 70%, #0d0f1466 100%); }
+    .cta-card h2 { color: #fff; max-width: 480px; }
+    .cta-card p { color: #c9cad2; margin: 18px 0 30px; }
+    .cta-card .btn-light { border-color: transparent; }
+    .cta-phone { position: absolute; right: 7%; bottom: -60px; width: 250px; border-radius: 36px; overflow: hidden; border: 6px solid #2a2c33; box-shadow: 0 30px 80px #000a; transform: rotate(9deg); transition: transform .8s var(--ease); }
+    .cta-card:hover .cta-phone { transform: rotate(5deg) translateY(-14px); }
+
+    /* footer */
+    footer { padding: 70px 0 0; }
+    .foot { background: var(--card); border-radius: 26px; padding: 30px 40px; display: flex; align-items: center; gap: 30px; flex-wrap: wrap; }
+    .foot nav { display: flex; gap: 22px; font-size: 13px; font-weight: 500; }
+    .foot .right { margin-left: auto; font-size: 13px; color: var(--muted); }
+    .foot .right b { color: var(--ink); }
+    .marquee { overflow: hidden; padding: 40px 0 30px; }
+    .mtrack { display: flex; align-items: center; gap: 50px; width: max-content; animation: reel 30s linear infinite; }
+    .mtrack span { font-family: 'Inter Tight'; font-weight: 600; font-size: clamp(60px, 9vw, 130px); letter-spacing: -0.045em; white-space: nowrap; color: var(--ink); }
+    .mtrack span.g { color: #c9c9cf; }
+    .mtrack img { width: clamp(60px, 8vw, 110px); opacity: .25; }
+
+    /* motion */
+    .rv { opacity: 0; transform: translateY(26px); filter: blur(6px); transition: opacity 1s var(--ease), transform 1s var(--ease), filter 1s var(--ease); }
+    .rv.in { opacity: 1; transform: none; filter: none; }
+    .d1 { transition-delay: .08s; } .d2 { transition-delay: .16s; } .d3 { transition-delay: .24s; } .d4 { transition-delay: .32s; }
 
     @media (max-width: 960px) {
-      .links { display: none; } nav .wrap { justify-content: space-between; }
-      .split, .priv, .faq { grid-template-columns: 1fr; }
-      .visual { position: static; min-height: 420px; }
-      .steps, .tiers { grid-template-columns: 1fr; }
-      .bento { grid-template-columns: 1fr; grid-template-rows: none; } .b { min-height: 170px; } .b.tall { grid-row: auto; } .b.has-iso { min-height: 330px; }
-      .icon-grid { grid-template-columns: repeat(4, 64px); }
-      .head-row { flex-direction: column; align-items: start; }
-      .stats { grid-template-columns: 1fr; gap: 30px; } .stat { border-left: 0; }
-      .cols { gap: 36px; flex-wrap: wrap; }
+      .links { display: none; } .nav-in { justify-content: space-between; }
+      .bento { grid-template-columns: 1fr; } .b1, .b2, .b4, .b5 { grid-column: auto; grid-row: auto; }
+      .b2, .b5 { grid-template-columns: 1fr; } .icon-wall { justify-content: start; margin: 0; }
+      .feat { grid-template-columns: 1fr; gap: 30px; } .feat.rev .copy { order: 0; }
+      .band, .faq { grid-template-columns: 1fr; padding: 34px; }
+      .tools, .posts, .plans { grid-template-columns: 1fr; }
+      .show { height: 280px; }
+      .cta-card { padding: 34px; min-height: 520px; align-items: flex-start; } .cta-phone { width: 170px; right: 6%; }
+      .reel-card.p { height: 300px; } .reel-card.t { height: 320px; } .reel-card.d { height: 250px; }
     }
-    @media (max-width: 560px) { .nav-cta .pill-line { display: none; } .priv-grid { grid-template-columns: 1fr; } .ad.t { display: none; } }
-    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; } .rv { opacity: 1; transform: none; } }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .rv { opacity: 1; transform: none; filter: none; } }
   </style>
 </head>
 <body>
-  <div class="announce"><b>New</b> Phone preview now syncs both ways <span aria-hidden="true">→</span></div>
-
-  <nav>
-    <div class="wrap">
+  <header class="nav" id="nav">
+    <div class="nav-in">
       <a class="logo" href="#"><img src="veewpot-mark-dark.svg" alt="" />Veewpot</a>
-      <div class="links">
-        <a href="#features">Product</a>
-        <a href="#how">How it works</a>
-        <a href="#works">Works with</a>
-        <a href="#download">Download</a>
-        <a href="#faq">FAQ</a>
-      </div>
-      <div class="nav-cta">
-        <a class="pill pill-line" href="#features">Tour</a>
-        <a class="pill pill-dark js-dl" href="#download">Download free</a>
-      </div>
+      <nav class="links">
+        <a href="#">Home</a><a href="#features">Features</a><a href="#tools">Tools</a><a href="#download">Pricing</a><a href="#faq">FAQ</a><a href="#changelog">Changelog</a>
+      </nav>
+      <a class="btn btn-dark btn-sm js-dl" href="#download">Download <i data-i="chev"></i></a>
     </div>
-  </nav>
-
-  <header class="aurora hero">
-    <img class="hero-mark" src="veewpot-mark-two-tone.svg" alt="" />
-    <h1>Every screen.<br />One scroll.</h1>
-    <p>See your website on every phone, tablet and desktop at once.<br />You scroll, every screen follows.</p>
-    <div class="cta">
-      <a class="pill pill-white js-dl" href="#download">Download free</a>
-      <a class="pill pill-glass" href="#how">See how it works</a>
-    </div>
-    <div class="hero-shot"><img src="shots/app-dark.jpg" alt="Veewpot showing a website on iPhone, Pixel, iPad and MacBook at once" /></div>
   </header>
 
-  <div class="marquee" aria-label="Works with">
-    <div class="track">
-      <span><i></i>Next.js</span><span><i></i>React</span><span><i></i>Vue</span><span><i></i>Svelte</span><span><i></i>Astro</span><span><i></i>Vite</span><span><i></i>WordPress</span><span><i></i>Webflow</span><span><i></i>Shopify</span><span><i></i>Plain HTML</span>
-      <span><i></i>Next.js</span><span><i></i>React</span><span><i></i>Vue</span><span><i></i>Svelte</span><span><i></i>Astro</span><span><i></i>Vite</span><span><i></i>WordPress</span><span><i></i>Webflow</span><span><i></i>Shopify</span><span><i></i>Plain HTML</span>
-    </div>
-  </div>
-
-  <section class="statement">
+  <section class="hero">
+    <div class="stars" id="stars"></div>
     <div class="wrap">
-      <p id="words">Veewpot puts your site on every screen size at once, from the smallest iPhone to a 1080p desktop, so you spend your time building instead of resizing windows and picking up your phone.</p>
-      <div class="stats rv">
-        <div class="stat"><b>12</b><span>Devices built in, plus your own sizes</span></div>
-        <div class="stat"><b>1</b><span>Scroll moves every screen</span></div>
-        <div class="stat"><b>0</b><span>Uploads. It all runs on your computer</span></div>
+      <span class="pill-new rv">New Release</span>
+      <h1 class="rv d1">See Every Screen<br />At Once, In Sync</h1>
+      <p class="sub rv d2">Preview your website on every phone, tablet and desktop in one window. Scroll once and every screen follows.</p>
+      <div class="cta rv d3">
+        <a class="btn btn-dark" href="#download" data-dl="mac">Download for Mac <i data-i="apple"></i></a>
+        <a class="btn btn-light" href="#download" data-dl="win">Download for Windows <i data-i="windows"></i></a>
       </div>
     </div>
+    <div class="reel rv d4"><div class="reel-track" id="reel"></div></div>
   </section>
 
-  <section id="features" style="padding-top:40px">
-    <div class="wrap split">
-      <div class="rv">
-        <h2>Everything you need to <span class="fade">ship every screen.</span></h2>
-        <p class="muted">Sync every device, catch broken layouts automatically, and jump straight to the code that needs fixing.</p>
-        <div class="tabs" id="tabs">
-          <div class="tab on" data-v="0"><h4><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>Layout check</h4><p>One click scans every device for sideways scrolling, cut-off text, overlaps, tiny tap targets and more. Click an issue to jump to it.</p><span class="bar"></span></div>
-          <div class="tab" data-v="1"><h4><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg>Your real phone</h4><p>Scan a QR code and the page opens on your phone over Wi-Fi, synced both ways and already logged in.</p><span class="bar"></span></div>
-          <div class="tab" data-v="2"><h4><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/></svg>Alt+click to code</h4><p>Hold Alt and click anything on the page. The right file opens in VS Code at the right line.</p><span class="bar"></span></div>
-          <div class="tab" data-v="3"><h4><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 15l5-5 5 5 3-3 5 5"/></svg>Screenshot sheets</h4><p>Every device, framed and labelled on one image. Saved and copied, ready for clients and launch posts.</p><span class="bar"></span></div>
-        </div>
-      </div>
-      <div class="aurora visual rv">
-        <div class="panel">
-          <div class="view on img"><img src="shots/crop-check.jpg" alt="Layout check listing problems found on iPhone SE" /></div>
-          <div class="view img"><img src="shots/crop-phone.jpg" alt="QR code to open the page on your phone" /></div>
-          <div class="view img"><img src="shots/crop-alt.jpg" alt="Alt+click on a button opens its source file in VS Code" /></div>
-          <div class="view img"><img src="shots/crop-sheet.jpg" alt="Screenshot sheet with every device framed on one image" /></div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section id="how" style="padding-top:60px">
+  <section id="features">
     <div class="wrap">
-      <div class="head-row rv"><h2>From one address to<br /><span class="fade">every screen.</span></h2><p class="muted">No accounts, no extensions, no setup. Open Veewpot and your running projects are already waiting.</p></div>
-      <div class="steps">
-        <div class="rv">
-          <div class="step-vis"><div class="mini">Running locally<small>Found on this computer</small>
-            <div class="mini-row"><i></i>my-saas <span style="margin-left:auto;color:#8a8a93">:3000</span></div>
-            <div class="mini-row"><i></i>portfolio <span style="margin-left:auto;color:#8a8a93">:5173</span></div>
-            <div class="mini-row"><i style="background:var(--blue)"></i>Drop a folder to preview</div></div></div>
-          <div class="step-card"><h4>Open your site <span>01</span></h4><p>Click a running project, type any address, or drop a folder onto the window.</p></div>
-        </div>
-        <div class="rv">
-          <div class="step-vis"><div class="mini">Devices<small>5 selected</small>
-            <div class="mini-row"><em class="chk">✓</em>iPhone 16 <span style="margin-left:auto;color:#8a8a93">393 x 852</span></div>
-            <div class="mini-row"><em class="chk">✓</em>iPad Air <span style="margin-left:auto;color:#8a8a93">820 x 1180</span></div>
-            <div class="mini-row"><em class="chk off"></em>Galaxy S24 <span style="margin-left:auto;color:#8a8a93">360 x 780</span></div></div></div>
-          <div class="step-card"><h4>Pick your devices <span>02</span></h4><p>iPhones, Pixel, Galaxy, iPads, laptops and desktops, or add your own sizes.</p></div>
-        </div>
-        <div class="rv">
-          <div class="step-vis"><div class="tiny-devs">
-            <div class="td" style="width:52px;height:110px;border-radius:12px"><div><i></i><i class="b"></i><i></i><i></i><i class="b"></i><i></i><i></i><i class="b"></i></div></div>
-            <div class="td" style="width:84px;height:120px;border-radius:9px"><div><i></i><i class="b"></i><i></i><i></i><i class="b"></i><i></i><i></i><i class="b"></i></div></div>
-            <div class="td" style="width:150px;height:100px;border-radius:5px"><div><i></i><i class="b"></i><i></i><i></i><i class="b"></i><i></i><i></i><i class="b"></i></div></div>
-          </div><div style="position:absolute;right:16px;top:16px;font-size:11px;color:#fff;background:#2a2a2e;padding:4px 9px;border-radius:999px">● Synced</div></div>
-          <div class="step-card"><h4>Scroll once <span>03</span></h4><p>Use it like a browser. Every screen follows you, and the layout check flags what's broken.</p></div>
-        </div>
+      <div class="head rv">
+        <h2><span class="ghost">Achieve More with</span>Every Screen in One Place</h2>
+        <p class="muted">Work faster with a window built for one job: making sure your site works everywhere.</p>
       </div>
-    </div>
-  </section>
-
-  <section id="works" class="works">
-    <div class="wrap rv">
-      <h2>Works with <span class="fade">whatever you build.</span></h2>
-      <p class="muted">If it runs in a browser, Veewpot can show it. Local projects, staging links and live sites.</p>
-      <div class="icon-grid">
-        <span>Nx</span><span>Re</span><span>Vu</span><span>Sv</span><span>As</span><span>Vi</span><span>Wp</span><span>Wf</span>
-        <span>Sh</span><span>Nu</span><span>Rm</span><span>Gt</span><span>Ex</span><span>Dj</span><span>Lv</span><span>&lt;/&gt;</span>
-      </div>
-    </div>
-  </section>
-
-  <div class="aurora dark-block dark" style="background:#0a0a0b">
-    <div class="wrap">
-      <div class="center rv"><h2>Built for the desktop.<br />Things <span class="fade">a browser tab can't do.</span></h2><p>Veewpot lives on your computer, so it knows your projects, your files and your editor.</p></div>
       <div class="bento">
-        <div class="b tall rv has-iso"><div class="iso"><div class="scene" style="--s:.95">
-  <div class="wire" style="left:24px;top:-14px;width:56px"></div>
-  <div class="slab" style="--z:0px;left:-126px;top:-90px;width:150px;height:100px"><span class="tag">Live site</span><div class="scr"><div class="feed"></div></div></div>
-  <div class="slab" style="--z:18px;left:80px;top:-76px;width:54px;height:100px;animation-delay:-3s"><span class="tag alt">localhost</span><div class="scr"><div class="feed"></div></div></div>
-</div></div><div><h4>Local and live, side by side</h4><p>Give any screen its own address. Put localhost on mobile and the live site on desktop, and they still follow the same pages.</p></div></div>
-        <div class="b rv has-iso"><div class="iso"><div class="scene" style="--s:1.15">
-  <div class="slab" style="--z:0px;left:-170px;top:-55px;width:56px;height:104px"><div class="scr"><div class="feed"></div></div></div>
-  <div class="slab locked" style="--z:14px;left:-90px;top:-70px;width:100px;height:130px;animation-delay:-2s"><div class="scr"><div class="feed"></div></div><span class="pin"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg></span></div>
-  <div class="slab" style="--z:0px;left:34px;top:-55px;width:56px;height:104px;animation-delay:-4s"><div class="scr"><div class="feed"></div></div></div>
-</div></div><div><h4>Lock any screen</h4><p>Freeze one device while the rest keep moving with you.</p></div></div>
-        <div class="b tall rv has-iso"><div class="iso"><div class="scene" style="--s:1.05">
-  <div class="slab term" style="--z:0px;left:-40px;top:-96px;width:170px;height:104px"><div class="term-bar"><i></i><i></i><i></i></div><div class="cmd"><span>$ veewpot 3000</span></div><div class="out">Opening 3 devices...</div></div>
-  <div class="slab rise" style="--z:0px;left:-160px;top:30px;width:34px;height:62px"><div class="scr"><div class="feed"></div></div></div>
-  <div class="slab rise" style="--z:0px;left:-114px;top:24px;width:56px;height:70px;animation-delay:.25s"><div class="scr"><div class="feed"></div></div></div>
-  <div class="slab rise" style="--z:0px;left:-46px;top:30px;width:80px;height:58px;animation-delay:.5s"><div class="scr"><div class="feed"></div></div></div>
-</div></div><div><h4>A command for your terminal</h4><p>Open a project straight from your editor or package scripts.</p><code>veewpot 3000 --devices iphone,ipad</code></div></div>
-        <div class="b rv has-iso"><div class="iso"><div class="scene" style="--s:1.1">
-  <div class="slab layer body" style="--lift:0px;left:-50px;top:-90px;width:92px;height:180px"></div>
-  <div class="slab layer page" style="--lift:30px;left:-50px;top:-90px;width:92px;height:180px"><div class="scr"><div class="feed"></div></div></div>
-  <div class="slab layer glass" style="--lift:60px;left:-50px;top:-90px;width:92px;height:180px"><span class="isl"></span><span class="hb"></span><span class="tag alt" style="top:-20px">Safe area</span></div>
-</div></div><div><h4>Real device frames</h4><p>Home-screen mode shows what hides under the notch and home bar.</p></div></div>
-      </div>
-    </div>
-  </div>
-
-  <section class="roles" id="roles">
-    <div class="wrap split">
-      <div class="rv">
-        <h2>Made for everyone<br /><span class="fade">who ships to screens.</span></h2>
-        <p class="muted">Whatever your role, the same window answers the same question: does it work everywhere?</p>
-        <div class="tabs" id="roles">
-          <div class="tab on" data-v="0"><h4>Developers</h4><p>Your local server opens in one click, Alt+click jumps to the code, and the page refreshes on every save.</p><span class="bar"></span></div>
-          <div class="tab" data-v="1"><h4>Designers</h4><p>Check spacing and type on every size at once, in light and dark mode, with real device frames.</p><span class="bar"></span></div>
-          <div class="tab" data-v="2"><h4>Agencies and freelancers</h4><p>Compare staging with live, then send clients a polished screenshot sheet of every device.</p><span class="bar"></span></div>
+        <div class="card b1 rv">
+          <span class="badge">Popular</span>
+          <div class="tile"><i data-i="scan"></i></div>
+          <h3>Layout Check</h3>
+          <p class="muted">One click finds sideways scrolling, cut-off text, overlaps and tiny tap targets on every device.</p>
+          <a class="mini" href="#how">See how it works <i data-i="chev"></i></a>
+          <div class="phone"><img src="shots/dev-iphone.jpg" alt="zaane.co on iPhone 16 in Veewpot" /></div>
+        </div>
+        <div class="card b2 rv d1">
+          <div>
+            <div class="tile"><i data-i="layers"></i></div>
+            <h3>Works With Your Stack</h3>
+            <p class="muted">Next.js, Vite, WordPress, plain HTML. If it runs in a browser, Veewpot shows it.</p>
+            <a class="mini" href="#download">Try it free <i data-i="chev"></i></a>
+          </div>
+          <div class="icon-wall">
+            <span class="dim">Vu</span><span class="dim">Sv</span><span class="dim">As</span>
+            <span>Nx</span><span class="dim">Re</span><span>Wp</span>
+            <span>Vi</span><span class="dim">Nu</span><span>&lt;/&gt;</span>
+            <span class="dim">Sh</span><span class="dim">Wf</span><span class="dim">Lv</span>
+          </div>
+        </div>
+        <div class="card b3 rv d2">
+          <span class="badge soft">New</span>
+          <div class="devs"><span><i data-i="phone"></i></span><span><i data-i="tablet"></i></span><span><i data-i="laptop"></i></span><span><i data-i="monitor"></i></span></div>
+          <h3>Your Real Phone</h3>
+          <p class="muted">Scan a QR code and the page opens on your phone, synced both ways and already logged in.</p>
+        </div>
+        <div class="card b4 rv d3">
+          <div class="tile"><i data-i="server"></i></div>
+          <h3>Finds Your Projects</h3>
+          <p class="muted">Every dev server running on your computer, one click away.</p>
+          <a class="mini" href="#how">Learn more <i data-i="chev"></i></a>
+          <div class="list">
+            <small>Running locally</small>
+            <div class="row"><b style="background:#111113">N</b>my-saas<em>:3000</em><i class="live"></i></div>
+            <div class="row"><b style="background:#4f7cff">V</b>portfolio<em>:5173</em><i class="live"></i></div>
+            <div class="row"><b style="background:#e5484d">A</b>docs<em>:4321</em><i class="live"></i></div>
+            <div class="row"><b style="background:#30a46c">W</b>shop<em>:8080</em><i class="live"></i></div>
+            <div class="row"><b style="background:#f76b15">S</b>blog<em>:5174</em><i class="live"></i></div>
+            <div class="row"><b style="background:#8b6cff">H</b>landing<em>folder</em></div>
+          </div>
+        </div>
+        <div class="card b5 rv">
+          <div>
+            <div class="tile"><i data-i="image"></i></div>
+            <h3>Screenshot Sheets</h3>
+            <p class="muted">Every device, framed and labelled on one image. Saved and copied, ready for clients.</p>
+            <a class="mini" href="#download">Get Veewpot <i data-i="chev"></i></a>
+          </div>
+          <div class="shot"><img src="shots/crop-sheet.jpg" alt="Veewpot screenshot sheet window" /></div>
         </div>
       </div>
-      <div class="preview rv">
-        <img class="role-shot" id="role-img" src="shots/app-dark.jpg" alt="Veewpot app" />
-        <div class="role-note" id="role-note">Every device scrolls together</div>
+    </div>
+  </section>
+
+  <section id="how" style="padding-top:30px">
+    <div class="wrap">
+      <div class="feat">
+        <div class="copy">
+          <div class="tile rv"><i data-i="zap"></i></div>
+          <h2 class="fill">Turning Clicks Into the Right Line of Code</h2>
+          <p class="muted rv">Hold Alt and click anything on the page. Veewpot finds the file and opens it in VS Code at the exact line.</p>
+          <a class="btn btn-dark btn-sm rv" href="#download">Check Pricing <i data-i="chev"></i></a>
+        </div>
+        <div class="visual rv d1">
+          <div class="stage"><div class="shot-card float"><img src="shots/crop-alt.jpg" alt="Alt+click opens the source in VS Code" /></div></div>
+          <div class="note"><div class="tile"><i data-i="code"></i></div><div><h4>Opens in VS Code</h4><p>Right file, right line, every time.</p></div></div>
+        </div>
+      </div>
+
+      <div class="feat rev">
+        <div class="copy">
+          <div class="tile rv"><i data-i="split"></i></div>
+          <h2 class="fill">Local and Live, Side by Side</h2>
+          <p class="muted rv">Give any screen its own address. Put localhost on mobile and the live site on desktop, and they still follow the same pages.</p>
+          <a class="btn btn-dark btn-sm rv" href="#download">Check Pricing <i data-i="chev"></i></a>
+        </div>
+        <div class="visual rv d1">
+          <div class="stage">
+            <div class="stack">
+              <div class="s1"><img src="shots/dev-mac.jpg" alt="" /></div>
+              <div class="s2"><span class="lockpin"><i data-i="lock"></i></span><img src="shots/dev-iphone.jpg" alt="" /></div>
+            </div>
+          </div>
+          <div class="note"><div class="tile"><i data-i="lock"></i></div><div><h4>Lock Any Screen</h4><p>Freeze one device while the rest keep moving with you.</p></div></div>
+        </div>
+      </div>
+
+      <div class="feat">
+        <div class="copy">
+          <div class="tile rv"><i data-i="moon"></i></div>
+          <h2 class="fill">Light, Dark and Every Notch</h2>
+          <p class="muted rv">Flip every preview to dark mode at once, and turn on home-screen frames to see what hides under the notch and home bar.</p>
+          <a class="btn btn-dark btn-sm rv" href="#download">Check Pricing <i data-i="chev"></i></a>
+        </div>
+        <div class="visual rv d1">
+          <div class="stage">
+            <div class="ui">
+              <div class="ui-row"><i data-i="moon"></i><div>Dark mode previews<small>prefers-color-scheme: dark</small></div><span class="r"><span class="switch"></span></span></div>
+              <div class="ui-two">
+                <div class="ui-row"><i data-i="sun"></i><div>App theme<small>Follows your system</small></div><div class="seg2"><span>Light</span><span class="on">Dark</span></div></div>
+                <div class="ui-row"><i data-i="phone"></i><div>Device frames<small>Home screen</small></div><div class="seg2"><span>Off</span><span class="on">Home</span></div></div>
+              </div>
+              <div class="ui-row"><i data-i="scan"></i><div>Safe area<small>iPhone 16: notch and home bar</small></div><span class="r">On</span></div>
+            </div>
+          </div>
+          <div class="note"><div class="tile"><i data-i="phone"></i></div><div><h4>Real Device Frames</h4><p>Notch, punch hole and home bar, drawn over the page.</p></div></div>
+        </div>
       </div>
     </div>
   </section>
 
   <section style="padding-top:20px">
-    <div class="wrap priv">
-      <div class="rv"><h2>Your site<br /><span class="fade">stays yours.</span></h2><p class="muted" style="max-width:330px;margin-top:18px">Veewpot runs on your computer. Nothing is uploaded, and there's no account to create.</p></div>
-      <div class="priv-grid rv">
-        <div class="pg"><div class="lbl"><i></i>Runs locally</div><div class="desc">Your pages load on your own machine. Nothing passes through our servers.</div></div>
-        <div class="pg"><div class="lbl"><i></i>Private phone preview</div><div class="desc">Goes straight to your phone over your Wi-Fi, locked with a one-time code in the QR.</div></div>
-        <div class="pg"><div class="lbl"><i></i>No account needed</div><div class="desc">Download, open, done. No sign-up, no email, no login.</div></div>
-        <div class="pg"><div class="lbl"><i></i>Your logins stay put</div><div class="desc">Logins you bring in from your browser stay inside Veewpot on your computer.</div></div>
+    <div class="wrap">
+      <div class="band rv">
+        <div>
+          <div class="tagline"><span class="chip"><i data-i="apple"></i>Mac</span><span class="chip"><i data-i="windows"></i>Windows</span></div>
+          <h2>Bespoke Previews for Sites Built With Anything</h2>
+          <a class="btn btn-dark btn-sm" href="#download">Download free <i data-i="chev"></i></a>
+        </div>
+        <div class="stackcard">
+          <small>Works with the tools you already use</small>
+          <div class="names"><span><i></i>Next.js</span><span><i></i>React</span><span><i></i>Vue</span><span><i></i>Svelte</span><span><i></i>Astro</span><span><i></i>WordPress</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section style="padding-top:40px">
+    <div class="wrap">
+      <div class="head rv">
+        <div class="tile"><i data-i="monitor"></i></div>
+        <h2>One Window, Every Device</h2>
+        <p class="muted">Phones, tablets, laptops and desktops side by side, in light or dark, with or without frames.</p>
+      </div>
+    </div>
+    <div class="show rv" id="show">
+      <div class="slide"><img src="shots/app-dark.jpg" alt="Veewpot in dark mode" /></div>
+      <div class="slide"><img src="shots/app-light.jpg" alt="Veewpot in light mode" /></div>
+      <div class="slide"><img src="shots/app-check.jpg" alt="Veewpot layout check" /></div>
+      <div class="slide"><img src="shots/app-phone.jpg" alt="Veewpot phone preview" /></div>
+    </div>
+    <div class="dots" id="dots"></div>
+  </section>
+
+  <section id="tools" style="padding-top:40px">
+    <div class="wrap">
+      <div class="head rv">
+        <div class="tile"><i data-i="sparkles"></i></div>
+        <h2>Simplify Your Workflow<br />with Desktop Tools</h2>
+        <p class="muted">Things a browser tab can't do, because Veewpot lives on your computer.</p>
+      </div>
+      <div class="tools">
+        <div class="card rv"><div class="tile"><i data-i="menu"></i></div><h3>Menu Bar Icon</h3><p class="muted">Your running projects and recent sites, one click from the menu bar or system tray.</p></div>
+        <div class="card rv d1"><span class="badge">Popular</span><div class="tile"><i data-i="keyboard"></i></div><h3>Global Hotkey</h3><p class="muted">One shortcut opens the page from your browser in Veewpot, on every device.</p></div>
+        <div class="card rv d2"><div class="tile"><i data-i="terminal"></i></div><h3>Terminal Command</h3><p class="muted">Open a project straight from your editor or package scripts.</p><code class="term">veewpot 3000 --devices iphone,ipad</code></div>
+      </div>
+      <div class="wide rv">
+        <div class="tile"><i data-i="folder"></i></div>
+        <div><h4>Drop a Folder</h4><p>Drag any folder or HTML file onto the window. It reloads every time you save.</p></div>
+        <a class="mini" href="#download">Try it free <i data-i="chev"></i></a>
       </div>
     </div>
   </section>
 
   <section id="download" style="padding-top:40px">
     <div class="wrap">
-      <div class="center-head rv"><h2>Free while in beta.<br /><span class="fade">Pick your computer.</span></h2></div>
-      <div style="text-align:center"><div class="seg"><span class="on">Beta</span><span>v0.1.0</span></div></div>
-      <div class="tiers">
-        <div class="tier rv" data-os="mac-intel">
-          <div class="tier-top"><h4>Mac, Intel</h4><p>Macs from before late 2020</p><div class="price">Free <small>during beta</small></div><a class="pill pill-white" href="downloads/Veewpot-0.1.0-mac-x64.dmg">Download .dmg</a></div>
-          <ul><li>All features</li><li>macOS 12 or newer</li><li>Menu bar icon and hotkey</li><li>Log in through your browser</li></ul>
+      <div class="head rv" style="margin-bottom:40px">
+        <div class="tile"><i data-i="download"></i></div>
+        <h2>Stay in Control,<br />Free While in Beta</h2>
+        <p class="muted">Every feature, no account, no limits. Pick your computer.</p>
+        <div class="chips"><span class="chip"><i data-i="check"></i>Free during beta</span><span class="chip"><i data-i="user"></i>No account</span><span class="chip"><i data-i="zap"></i>Runs locally</span></div>
+      </div>
+      <div class="plans">
+        <div class="plan rv">
+          <div class="plan-top">Mac</div>
+          <div class="plan-in">
+            <div class="price">Free</div><div class="per">during beta</div><small>macOS 12 or newer</small>
+            <a class="btn btn-grey" href="downloads/Veewpot-0.1.0-mac-arm64.dmg">Download for Apple chip</a>
+            <ul class="checks"><li><b><i data-i="check"></i></b>Every feature included</li><li><b><i data-i="check"></i></b>Menu bar icon and hotkey</li><li><b><i data-i="check"></i></b>Log in through your browser</li></ul>
+            <span class="alt-link">Intel Mac? <a href="downloads/Veewpot-0.1.0-mac-x64.dmg">Download for Intel</a></span>
+          </div>
         </div>
-        <div class="tier hot rv" data-os="mac-arm">
-          <div class="tier-top aurora"><h4>Mac, Apple chip <em>MOST MACS</em></h4><p>M1, M2, M3, M4 and newer</p><div class="price">Free <small>during beta</small></div><a class="pill pill-white" href="downloads/Veewpot-0.1.0-mac-arm64.dmg">Download .dmg</a></div>
-          <ul><li>All features</li><li>macOS 12 or newer</li><li>Menu bar icon and hotkey</li><li>Log in through your browser</li></ul>
-        </div>
-        <div class="tier rv" data-os="win">
-          <div class="tier-top"><h4>Windows</h4><p>Windows 10 and 11, 64-bit</p><div class="price">Free <small>during beta</small></div><a class="pill pill-white" href="downloads/Veewpot-0.1.0-windows-setup.exe">Download installer</a></div>
-          <ul><li>All features</li><li>System tray icon and hotkey</li><li>Sign-in window for logins</li><li>Phone preview over Wi-Fi</li></ul>
+        <div class="plan dark rv d1">
+          <div class="plan-top">Windows <span class="badge">New</span></div>
+          <div class="plan-in">
+            <div class="price">Free</div><div class="per">during beta</div><small>Windows 10 and 11, 64-bit</small>
+            <a class="btn btn-dark" href="downloads/Veewpot-0.1.0-windows-setup.exe">Download for Windows</a>
+            <ul class="checks"><li><b><i data-i="check"></i></b>Every feature included</li><li><b><i data-i="check"></i></b>System tray icon and hotkey</li><li><b><i data-i="check"></i></b>Phone preview over Wi-Fi</li></ul>
+            <span class="alt-link">Installs for your user, no admin needed.</span>
+          </div>
         </div>
       </div>
-      <p class="muted" style="text-align:center;font-size:13px;margin-top:22px">Not sure which Mac? Apple menu, then About This Mac. "Chip" means Apple chip, "Processor" means Intel.</p>
+      <div class="secure rv"><span class="chip"><i data-i="shield"></i>Private by design</span>Your pages load on your computer and never pass through our servers.</div>
     </div>
   </section>
 
   <section id="faq" style="padding-top:40px">
-    <div class="wrap faq">
-      <div class="rv"><h2>Frequently asked<br />questions</h2><p class="muted">Setup, privacy and the first launch. Can't find your answer? Write to us and we'll help.</p></div>
-      <div class="rv">
-        <details open><summary>Is Veewpot really free?</summary><p>Yes. Veewpot is free while it's in beta.</p></details>
-        <details><summary>Why does my computer warn me the first time?</summary><p>The beta isn't signed with an Apple or Microsoft developer certificate yet. On Mac, right-click Veewpot and choose Open. On Windows, click More info, then Run anyway. You only do this once.</p></details>
-        <details><summary>Does my site get uploaded anywhere?</summary><p>No. Everything runs on your computer. The phone preview goes from your computer to your phone over your own Wi-Fi.</p></details>
-        <details><summary>Can I test pages behind a login?</summary><p>Yes. Log in once and every device is logged in, including your phone. You can also log in in your own browser and bring the login back.</p></details>
-        <details><summary>Which devices are included?</summary><p>iPhone SE, 16 and 16 Pro Max, Pixel 9, Galaxy S24, iPad Mini, Air and Pro, MacBook Air, a 1366 laptop, and 1440 and 1080p desktops. Add any custom size.</p></details>
+    <div class="wrap">
+      <div class="faq rv">
+        <div>
+          <div class="tile big"><i data-i="quote"></i></div>
+          <h2>Check Frequently<br />Asked Questions</h2>
+          <p class="muted">Quick answers about setup, privacy and the first launch.</p>
+          <div class="chipsl"><span class="chip"><i data-i="check"></i>Free during beta</span><span class="chip"><i data-i="user"></i>No account</span></div>
+        </div>
+        <div>
+          <details open><summary>Is Veewpot really free? <i data-i="plus"></i></summary><p>Yes. Every feature is free while Veewpot is in beta.</p></details>
+          <details><summary>Why does my computer warn me the first time? <i data-i="plus"></i></summary><p>The beta isn't signed with an Apple or Microsoft developer certificate yet. On Mac, right-click Veewpot and choose Open. On Windows, click More info, then Run anyway. You only do this once.</p></details>
+          <details><summary>Does my site get uploaded anywhere? <i data-i="plus"></i></summary><p>No. Everything runs on your computer. The phone preview goes from your computer to your phone over your own Wi-Fi.</p></details>
+          <details><summary>Can I test pages behind a login? <i data-i="plus"></i></summary><p>Yes. Log in once and every device is logged in, including your phone. You can also log in in your own browser and bring the login back.</p></details>
+          <details><summary>Which devices are included? <i data-i="plus"></i></summary><p>iPhone SE, 16 and 16 Pro Max, Pixel 9, Galaxy S24, iPad Mini, Air and Pro, MacBook Air, a 1366 laptop, and 1440 and 1080p desktops. Add any custom size.</p></details>
+        </div>
       </div>
     </div>
   </section>
 
-  <div class="aurora final">
-    <h2>Your next layout,<br />on every screen.</h2>
-    <p>Free while in beta. No account, no setup.</p>
-    <a class="pill pill-white js-dl" href="#download" style="height:44px;padding:0 24px">Download free</a>
-  </div>
+  <section id="changelog" style="padding-top:40px">
+    <div class="wrap">
+      <div class="head rv">
+        <div class="tile"><i data-i="megaphone"></i></div>
+        <h2>Latest Updates</h2>
+        <p class="muted">What's new in Veewpot.</p>
+        <div style="margin-top:22px"><a class="btn btn-dark btn-sm" href="#download">Get the latest <i data-i="chev"></i></a></div>
+      </div>
+      <div class="posts">
+        <div class="post rv"><h3>Veewpot 0.1 is out for Mac and Windows</h3><div class="meta"><i data-i="calendar"></i>December 19, 2026<a class="mini" href="#download">Download <i data-i="chev"></i></a></div></div>
+        <div class="post rv d1"><h3>Phone preview now syncs both ways</h3><div class="meta"><i data-i="calendar"></i>December 18, 2026<a class="mini" href="#features">Read more <i data-i="chev"></i></a></div></div>
+        <div class="post rv d2"><h3>Layout check finds broken layouts for you</h3><div class="meta"><i data-i="calendar"></i>December 17, 2026<a class="mini" href="#features">Read more <i data-i="chev"></i></a></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section style="padding-top:20px;padding-bottom:0">
+    <div class="wrap">
+      <div class="cta-card rv">
+        <div>
+          <h2>Take Control with an App That Just Works</h2>
+          <p>Free while in beta. No account, no setup.</p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <a class="btn btn-light" href="#download" data-dl="mac">Download for Mac <i data-i="apple"></i></a>
+            <a class="btn btn-light" href="#download" data-dl="win">Download for Windows <i data-i="windows"></i></a>
+          </div>
+        </div>
+        <div class="cta-phone"><img src="shots/dev-iphone.jpg" alt="" /></div>
+      </div>
+    </div>
+  </section>
+
   <footer>
     <div class="wrap">
-      <div class="foot-top">
-        <div><a class="logo" href="#"><img src="veewpot-mark-small-light.svg" alt="" />Veewpot</a><p>Veewpot shows your website on every phone, tablet and desktop at once, all in sync. Made by Zaane.</p></div>
-        <div class="cols">
-          <div><b>Product</b><a href="#features">Features</a><a href="#how">How it works</a><a href="#download">Download</a></div>
-          <div><b>Help</b><a href="#faq">FAQ</a><a href="#works">Works with</a></div>
-          <div><b>Company</b><a href="#">Zaane</a><a href="#">Contact</a></div>
-        </div>
+      <div class="foot">
+        <a class="logo" href="#" style="font-size:18px"><img src="veewpot-mark-dark.svg" alt="" style="width:32px" />Veewpot</a>
+        <nav><a href="#features">Overview</a><a href="#changelog">Changelog</a><a href="#faq">FAQ</a></nav>
+        <span class="right"><b>Veewpot</b> © 2026 Zaane. All rights reserved</span>
       </div>
-      <div class="giant" aria-hidden="true">Veewpot</div>
-      <div class="foot-bottom"><span>© 2026 Zaane. All rights reserved.</span><span>Every screen. One scroll.</span></div>
+    </div>
+    <div class="marquee" aria-hidden="true">
+      <div class="mtrack">
+        <span>Every Screen</span><img src="veewpot-mark-dark.svg" alt="" /><span class="g">One Scroll</span><img src="veewpot-mark-dark.svg" alt="" /><span>Veewpot</span><img src="veewpot-mark-dark.svg" alt="" />
+        <span>Every Screen</span><img src="veewpot-mark-dark.svg" alt="" /><span class="g">One Scroll</span><img src="veewpot-mark-dark.svg" alt="" /><span>Veewpot</span><img src="veewpot-mark-dark.svg" alt="" />
+      </div>
     </div>
   </footer>
 
   <script>
-    // Download buttons point at the right file for this computer
-    (function () {
-      var ua = navigator.userAgent, key = /Windows/i.test(ua) ? 'win' : /Mac/i.test(ua) ? 'mac-arm' : ''
-      if (!key) return
-      var href = document.querySelector('.tier[data-os="' + key + '"] a').getAttribute('href')
-      document.querySelectorAll('.js-dl').forEach(function (a) { a.href = href })
-    })()
-
-    // Statement words darken as you scroll
-    ;(function () {
-      var p = document.getElementById('words')
-      p.innerHTML = p.textContent.split(' ').map(function (w) { return '<span class="w">' + w + '</span>' }).join(' ')
-      var ws = p.querySelectorAll('.w')
-      function update() {
-        var r = p.getBoundingClientRect(), vh = innerHeight
-        var t = Math.min(1, Math.max(0, (vh * 0.85 - r.top) / (r.height + vh * 0.35)))
-        var n = Math.round(t * ws.length)
-        ws.forEach(function (w, i) { w.classList.toggle('on', i < n) })
-      }
-      addEventListener('scroll', update, { passive: true }); update()
-    })()
-
-    // Tabs that auto-advance, with a matching visual
-    function tabs(id, onChange) {
-      var root = document.getElementById(id), items = root.querySelectorAll('.tab'), i = 0, timer
-      function show(n) {
-        items.forEach(function (t, k) { t.classList.toggle('on', k === n); var b = t.querySelector('.bar'); b.style.animation = 'none'; b.offsetWidth; b.style.animation = '' })
-        i = n; onChange(n); clearTimeout(timer); timer = setTimeout(function () { show((i + 1) % items.length) }, 6000)
-      }
-      items.forEach(function (t, k) { t.addEventListener('click', function () { show(k) }) })
-      show(0)
+    // Line icons
+    var P = {
+      chev: '<path d="M9 6l6 6-6 6"/>',
+      apple: '<path stroke="none" fill="currentColor" d="M16.4 12.6c0-2.5 2-3.6 2.1-3.7-1.2-1.7-3-1.9-3.6-1.9-1.5-.2-3 .9-3.7.9-.8 0-2-.9-3.2-.8-1.7 0-3.2 1-4 2.4-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.1-.8 1.5 0 1.9.8 3.2.8 1.3 0 2.1-1.2 2.9-2.4.9-1.3 1.3-2.6 1.3-2.7 0 0-2.5-1-2.5-3.9zM14.1 5.3c.7-.8 1.1-1.9 1-3-.9 0-2.1.6-2.8 1.4-.6.7-1.2 1.8-1 2.9 1 .1 2.1-.5 2.8-1.3z"/>',
+      windows: '<path stroke="none" fill="currentColor" d="M3 5.5l7.5-1v7H3zM11.5 4.3L21 3v8.5h-9.5zM3 12.5h7.5v7L3 18.5zM11.5 12.5H21V21l-9.5-1.3z"/>',
+      scan: '<path d="M4 7V5a1 1 0 011-1h2M17 4h2a1 1 0 011 1v2M20 17v2a1 1 0 01-1 1h-2M7 20H5a1 1 0 01-1-1v-2"/><circle cx="11" cy="11" r="3.5"/><path d="M13.5 13.5L16 16"/>',
+      layers: '<path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/>',
+      phone: '<rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18h2"/>', tablet: '<rect x="4" y="2" width="16" height="20" rx="2.5"/><path d="M11 18h2"/>',
+      laptop: '<rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/>', monitor: '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>',
+      server: '<rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 6.5h.01M7 17.5h.01"/>',
+      image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/>',
+      zap: '<path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/>', code: '<path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/>',
+      split: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/>', lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>',
+      moon: '<path d="M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+      sparkles: '<path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7-4.7-1.8 4.7-1.8z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>',
+      menu: '<path d="M4 6h16M4 12h16M4 18h10"/>', keyboard: '<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>',
+      terminal: '<path d="M4 17l6-5-6-5M12 19h8"/>', folder: '<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>',
+      download: '<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>', check: '<path d="M20 6L9 17l-5-5"/>', user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/>',
+      shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+      quote: '<path d="M7 17c-2 0-3-1.5-3-3.5C4 9 6.5 7 9 6.5M17 17c-2 0-3-1.5-3-3.5 0-4.5 2.5-6.5 5-7"/>',
+      plus: '<path d="M12 5v14M5 12h14"/>', megaphone: '<path d="M3 11v2a1 1 0 001 1h3l7 4V6L7 10H4a1 1 0 00-1 1zM18 9a3 3 0 010 6"/>',
+      calendar: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>'
     }
-    var views = document.querySelectorAll('.visual .view')
-    tabs('tabs', function (n) { views.forEach(function (v, k) { v.classList.toggle('on', k === n) }) })
-    var roleData = [
-      ['shots/app-dark.jpg', 'Every device scrolls together'],
-      ['shots/app-light.jpg', 'Light app, real device frames'],
-      ['shots/app-check.jpg', 'Layout check: 65 issues found'],
-    ]
-    roleData.forEach(function (r) { new Image().src = r[0] })
-    tabs('roles', function (n) {
-      document.getElementById('role-img').src = roleData[n][0]
-      document.getElementById('role-note').textContent = roleData[n][1]
+    document.querySelectorAll('i[data-i]').forEach(function (el) {
+      el.outerHTML = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">' + (P[el.dataset.i] || '') + '</svg>'
     })
 
-    // Fill the little scrolling pages inside the isometric devices
-    document.querySelectorAll('.feed').forEach(function (f) { f.innerHTML = '<i></i><i class="hl"></i><i class="sm"></i><i></i><i class="hl"></i><i class="sm"></i><i></i><i class="hl"></i><i></i><i class="sm"></i>' })
+    // Download buttons point at the right file for this computer
+    ;(function () {
+      var ua = navigator.userAgent, mac = /Mac/i.test(ua), win = /Windows/i.test(ua)
+      var macFile = 'downloads/Veewpot-0.1.0-mac-arm64.dmg', winFile = 'downloads/Veewpot-0.1.0-windows-setup.exe'
+      document.querySelectorAll('[data-dl="mac"]').forEach(function (a) { a.href = macFile })
+      document.querySelectorAll('[data-dl="win"]').forEach(function (a) { a.href = winFile })
+      if (mac || win) document.querySelectorAll('.js-dl').forEach(function (a) { a.href = mac ? macFile : winFile })
+    })()
+
+    // Hero stars
+    ;(function () {
+      var s = document.getElementById('stars'), h = ''
+      for (var k = 0; k < 40; k++) h += '<i style="left:' + (Math.random() * 100) + '%;top:' + (Math.random() * 60) + '%;animation-delay:' + (-Math.random() * 4) + 's"></i>'
+      s.innerHTML = h
+    })()
+
+    // Hero reel of real device screenshots
+    ;(function () {
+      var items = [['p', 'dev-iphone'], ['t', 'dev-ipad'], ['d', 'dev-mac'], ['p', 'dev-pixel'], ['d', 'crop-alt'], ['p', 'dev-iphone'], ['t', 'dev-ipad']]
+      var one = items.map(function (x) { return '<div class="reel-card ' + x[0] + '"><img src="shots/' + x[1] + '.jpg" alt="" /></div>' }).join('')
+      document.getElementById('reel').innerHTML = one + one
+    })()
+
+    // Nav narrows after scrolling
+    var nav = document.getElementById('nav')
+    addEventListener('scroll', function () { nav.classList.toggle('small', scrollY > 80) }, { passive: true })
+
+    // Headings fill in word by word as they scroll into view
+    var fills = []
+    document.querySelectorAll('.fill').forEach(function (h) {
+      h.innerHTML = h.textContent.split(' ').map(function (w) { return '<span class="w">' + w + '</span>' }).join(' ')
+      fills.push(h)
+    })
+    function paint() {
+      fills.forEach(function (h) {
+        var r = h.getBoundingClientRect(), t = Math.min(1, Math.max(0, (innerHeight * 0.9 - r.top) / (innerHeight * 0.45)))
+        var ws = h.querySelectorAll('.w'), n = Math.round(t * ws.length)
+        ws.forEach(function (w, i) { w.classList.toggle('on', i < n) })
+      })
+    }
+    addEventListener('scroll', paint, { passive: true }); paint()
+
+    // Showcase slider
+    ;(function () {
+      var slides = document.querySelectorAll('#show .slide'), dots = document.getElementById('dots'), cur = 0, timer
+      slides.forEach(function (_, k) { var b = document.createElement('button'); b.setAttribute('aria-label', 'Slide ' + (k + 1)); b.onclick = function () { go(k) }; dots.appendChild(b) })
+      function go(n) {
+        cur = (n + slides.length) % slides.length
+        slides.forEach(function (s, k) {
+          var d = k - cur; if (d > slides.length / 2) d -= slides.length; if (d < -slides.length / 2) d += slides.length
+          s.style.transform = 'translateX(calc(-50% + ' + (d * 78) + '%)) scale(' + (d === 0 ? 1 : 0.84) + ')'
+          s.style.opacity = Math.abs(d) > 1 ? 0 : d === 0 ? 1 : 0.45
+          s.style.filter = d === 0 ? 'none' : 'blur(2px)'
+          s.style.zIndex = 10 - Math.abs(d)
+        })
+        dots.querySelectorAll('button').forEach(function (b, k) { b.classList.toggle('on', k === cur) })
+        clearTimeout(timer); timer = setTimeout(function () { go(cur + 1) }, 4200)
+      }
+      go(0)
+    })()
 
     // Reveal on scroll
     ;(function () {
