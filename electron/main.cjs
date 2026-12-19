@@ -386,6 +386,16 @@ async function runCapture() {
     if (plan.css) await wc.insertCSS(plan.css)
     await wait(shot.wait || 6000)
     if (shot.js) { await wc.executeJavaScript(shot.js); await wait(shot.after || 1500) }
+    if (shot.altClick) {
+      // Real Alt+click then Alt+hover on an element in the last device
+      const views = webContents.getAllWebContents().filter((c) => c.getType() === 'webview')
+      const v = views[views.length - 1]
+      const r = await v.executeJavaScript(`(() => { const b = document.querySelector(${JSON.stringify(shot.altClick)}).getBoundingClientRect(); return { x: Math.round(b.left + b.width / 2), y: Math.round(b.top + b.height / 2) } })()`)
+      const ev = (type, extra = {}) => v.sendInputEvent({ type, x: r.x, y: r.y, modifiers: ['alt'], ...extra })
+      ev('mouseMove'); ev('mouseDown', { button: 'left', clickCount: 1 }); ev('mouseUp', { button: 'left', clickCount: 1 })
+      await wait(2500)
+      ev('mouseMove'); await wait(400)
+    }
     // Settle pages that animate text in and out, so every device shows its content
     const settle = `(() => { try { document.getAnimations().forEach((a) => { try { a.finish() } catch {} });
       for (const el of document.querySelectorAll('h1,h2,h3,p,a,button,span,img,div')) {

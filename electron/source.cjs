@@ -69,7 +69,7 @@ async function resolveRoot({ pageUrl, staticRoot, staticPort, servers, win }) {
 
 function open(root, file, line) {
   const f = file.replace(/\\/g, '/').replace(/^\/+/, '')
-  shell.openExternal(`vscode://file/${encodeURI(f)}:${line}`)
+  if (!process.env.VEEWPOT_CAPTURE) shell.openExternal(`vscode://file/${encodeURI(f)}:${line}`)
   return { ok: true, rel: path.relative(root, file), line }
 }
 

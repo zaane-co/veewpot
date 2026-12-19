@@ -105,7 +105,7 @@
     .tab.on .bar { animation: progress 6s linear forwards; }
     @keyframes progress { to { width: 100%; } }
     .visual { min-height: 520px; display: grid; place-items: center; padding: 40px; position: sticky; top: 100px; }
-    .panel { width: min(420px, 100%); background: #fff; color: var(--ink); border-radius: 14px; padding: 18px; box-shadow: 0 30px 80px #0008; border: 6px solid #ffffff33; background-clip: padding-box; }
+    .panel { width: min(600px, 100%); background: #fff; color: var(--ink); border-radius: 14px; padding: 18px; box-shadow: 0 30px 80px #0008; border: 6px solid #ffffff33; background-clip: padding-box; }
     .panel-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px; }
     .panel-head b { font-weight: 600; font-size: 15px; }
     .panel-head span { color: var(--muted); font-size: 12px; }
@@ -308,20 +308,8 @@
         <div class="panel">
           <div class="view on img"><img src="shots/crop-check.jpg" alt="Layout check listing problems found on iPhone SE" /></div>
           <div class="view img"><img src="shots/crop-phone.jpg" alt="QR code to open the page on your phone" /></div>
-          <div class="view">
-            <div class="panel-head"><b>Alt+click</b><span>Opening source</span></div>
-            <div class="mono">&lt;button class="hero-cta"&gt;Get started&lt;/button&gt;</div>
-            <div class="prow"><span class="ok">✓</span><span class="t">Opened in VS Code<small>app/(marketing)/page.tsx, line 42</small></span></div>
-          </div>
-          <div class="view">
-            <div class="panel-head"><b>Screenshot sheet</b><span>Saved and copied</span></div>
-            <div style="display:flex;gap:8px;align-items:flex-end;justify-content:center;background:var(--soft);border-radius:10px;padding:18px 10px">
-              <div class="ad p" style="width:46px;height:96px;border-width:3px;border-radius:10px"><div><i></i><i class="b" style="height:20px"></i><i></i></div></div>
-              <div class="ad t" style="width:76px;height:104px;border-width:3px;border-radius:8px;display:block"><div><i></i><i class="b" style="height:22px"></i><i></i></div></div>
-              <div class="ad d" style="flex:none;width:150px;height:96px;border-width:3px;border-radius:6px"><div><i></i><i class="b" style="height:24px"></i><i></i></div></div>
-            </div>
-            <div class="prow"><span class="ok">✓</span><span class="t">sheet_my-site.png<small>Drag it into Slack, Figma or email</small></span></div>
-          </div>
+          <div class="view img"><img src="shots/crop-alt.jpg" alt="Alt+click on a button opens its source file in VS Code" /></div>
+          <div class="view img"><img src="shots/crop-sheet.jpg" alt="Screenshot sheet with every device framed on one image" /></div>
         </div>
       </div>
     </div>
@@ -510,12 +498,6 @@
       document.getElementById('role-img').src = roleData[n][0]
       document.getElementById('role-note').textContent = roleData[n][1]
     })
-
-    // Decorative QR
-    ;(function () {
-      var q = document.getElementById('qr'), s = '111111101100000101101110101011101011010111010101100000101111111101000110110011010101101110110010111011101100101011'
-      for (var i = 0; i < 81; i++) { var e = document.createElement('i'); if (s[i] !== '1') e.className = 'o'; q.appendChild(e) }
-    })()
 
     // Reveal on scroll
     ;(function () {
