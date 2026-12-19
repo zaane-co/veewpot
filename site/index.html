@@ -6,6 +6,7 @@
   <title>Veewpot: every screen, one scroll</title>
   <meta name="description" content="Veewpot is a desktop app that shows your website on every phone, tablet and desktop at once, all in sync. For Mac and Windows." />
   <link rel="icon" href="icon.png" />
+  <link rel="icon" type="image/svg+xml" href="veewpot-app-icon.svg" />
   <meta property="og:title" content="Veewpot: every screen, one scroll" />
   <meta property="og:description" content="See your website on every device at once, in sync." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -42,7 +43,8 @@
     nav { position: sticky; top: 0; z-index: 40; background: #fff; border-bottom: 1px solid var(--line); }
     nav .wrap { height: 64px; display: flex; align-items: center; gap: 24px; }
     .logo { display: flex; align-items: center; gap: 8px; font-family: 'Inter Tight'; font-weight: 600; font-size: 19px; letter-spacing: -0.03em; }
-    .logo img { width: 26px; height: 26px; }
+    .logo img { width: 40px; height: auto; }
+    footer .logo img { width: 44px; }
     .links { flex: 1; display: flex; justify-content: center; gap: 30px; font-size: 14px; }
     .links a:hover { color: var(--muted); }
     .nav-cta { display: flex; gap: 8px; }
@@ -59,7 +61,7 @@
 
     /* hero */
     .hero { margin: 6px 6px 0; min-height: min(calc(100vh - 106px), 860px); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 80px 24px 110px; }
-    .hero-mark { width: 64px; height: 64px; margin-bottom: 30px; filter: drop-shadow(0 10px 30px #4f7cff88); }
+    .hero-mark { width: 150px; height: auto; margin-bottom: 36px; filter: drop-shadow(0 10px 40px #8fa2ff66); }
     .hero h1 { font-size: clamp(44px, 6vw, 80px); line-height: 1.02; }
     .hero p { color: #b5b5bd; font-size: 16px; line-height: 1.6; margin: 22px 0 34px; }
     .hero .cta { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
@@ -242,7 +244,7 @@
 
   <nav>
     <div class="wrap">
-      <a class="logo" href="#"><img src="icon.png" alt="" />Veewpot</a>
+      <a class="logo" href="#"><img src="veewpot-mark-dark.svg" alt="" />Veewpot</a>
       <div class="links">
         <a href="#features">Product</a>
         <a href="#how">How it works</a>
@@ -258,7 +260,7 @@
   </nav>
 
   <header class="aurora hero">
-    <img class="hero-mark" src="icon.png" alt="" />
+    <img class="hero-mark" src="veewpot-mark-two-tone.svg" alt="" />
     <h1>Every screen.<br />One scroll.</h1>
     <p>See your website on every phone, tablet and desktop at once.<br />You scroll, every screen follows.</p>
     <div class="cta">
@@ -463,7 +465,7 @@
   <footer>
     <div class="wrap">
       <div class="foot-top">
-        <div><a class="logo" href="#"><img src="icon.png" alt="" />Veewpot</a><p>Veewpot shows your website on every phone, tablet and desktop at once, all in sync. Made by Zaane.</p></div>
+        <div><a class="logo" href="#"><img src="veewpot-mark-small-light.svg" alt="" />Veewpot</a><p>Veewpot shows your website on every phone, tablet and desktop at once, all in sync. Made by Zaane.</p></div>
         <div class="cols">
           <div><b>Product</b><a href="#features">Features</a><a href="#how">How it works</a><a href="#download">Download</a></div>
           <div><b>Help</b><a href="#faq">FAQ</a><a href="#works">Works with</a></div>
