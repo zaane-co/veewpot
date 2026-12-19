@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   ArrowLeft, ArrowRight, FolderOpen, Images, Lock, LockOpen, MonitorSmartphone, Plus, RefreshCw,
-  Copy, Folder, Frame, Moon, Sun, LogIn, ScanSearch, Trash2, Smartphone, X, ZoomIn, ZoomOut,
+  Copy, Folder, Frame, Hand, Moon, Sun, LogIn, ScanSearch, Trash2, Smartphone, X, ZoomIn, ZoomOut,
 } from 'lucide-react'
 import DeviceFrame, { type Overflow } from './DeviceFrame'
 import { DEFAULT_ENABLED, PRESETS, type Device } from './devices'
@@ -52,6 +52,7 @@ export default function App() {
   const [origins, setOrigins] = useStored<Record<string, string>>('bp.origins', {})
   const [appTheme, setAppTheme] = useStored<'system' | 'light' | 'dark'>('bp.appTheme', 'system')
   const [siteScheme, setSiteScheme] = useStored<'auto' | 'light' | 'dark'>('bp.siteScheme', 'auto')
+  const [touch, setTouch] = useStored<boolean>('bp.touch', true)
   const [appearance, setAppearance] = useState(false)
   const [frameMode, setFrameMode] = useStored<'off' | 'browser' | 'home'>('bp.frameMode', 'off')
   const [login, setLogin] = useState<{ browsers: { id: string; name: string }[]; id: string; busy: boolean } | null>(null)
@@ -409,6 +410,7 @@ export default function App() {
         ownOrigin={origins[d.id]}
         frameMode={frameMode}
         colorScheme={siteScheme === 'auto' ? null : siteScheme}
+        touch={touch}
         onSetUrl={(input) => setDeviceUrl(d.id, input)}
         onDuplicate={POPOUT ? undefined : () => duplicate(d)}
         rotated={rot}
@@ -504,6 +506,13 @@ export default function App() {
         >
           <Frame size={16} />
           {frameMode !== 'off' && <span>{frameMode === 'home' ? 'Home screen' : 'Browser'}</span>}
+        </button>
+        <button
+          className={touch ? 'on' : ''}
+          title="Touch mode: phones and tablets get touch events and no hover, and dragging scrolls like a finger"
+          onClick={() => setTouch(!touch)}
+        >
+          <Hand size={16} />
         </button>
         <div className="picker-wrap">
           <button className={appearance ? 'on' : ''} title="Appearance: app theme and light or dark previews" onClick={() => setAppearance(!appearance)}>

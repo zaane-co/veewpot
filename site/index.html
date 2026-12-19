@@ -487,9 +487,9 @@
           <div class="plan-top">Mac</div>
           <div class="plan-in">
             <div class="price">Free</div><div class="per">during beta</div><small>macOS 12 or newer</small>
-            <a class="btn btn-grey" href="downloads/Veewpot-0.1.0-mac-arm64.dmg">Download for Apple chip</a>
+            <a class="btn btn-grey" href="downloads/Veewpot-0.1.0-mac-arm64.dmg" data-dl="mac" data-mac-label>Download for Apple chip</a>
             <ul class="checks"><li><b><i data-i="check"></i></b>Every feature included</li><li><b><i data-i="check"></i></b>Menu bar icon and hotkey</li><li><b><i data-i="check"></i></b>Log in through your browser</li></ul>
-            <span class="alt-link">Intel Mac? <a href="downloads/Veewpot-0.1.0-mac-x64.dmg">Download for Intel</a></span>
+            <span class="alt-link"><span data-alt-q>Intel Mac?</span> <a href="downloads/Veewpot-0.1.0-mac-x64.dmg" data-mac-alt>Download for Intel</a></span>
           </div>
         </div>
         <div class="plan dark rv d1">
@@ -602,13 +602,40 @@
       el.outerHTML = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">' + (P[el.dataset.i] || '') + '</svg>'
     })
 
-    // Download buttons point at the right file for this computer
+    // Download buttons point at the right file for this computer.
+    // Every Mac browser says "Intel Mac OS X", so the chip is detected separately:
+    // Chrome/Edge/Brave report it through userAgentData, Safari/Firefox through the GPU name.
     ;(function () {
-      var ua = navigator.userAgent, mac = /Mac/i.test(ua), win = /Windows/i.test(ua)
-      var macFile = 'downloads/Veewpot-0.1.0-mac-arm64.dmg', winFile = 'downloads/Veewpot-0.1.0-windows-setup.exe'
-      document.querySelectorAll('[data-dl="mac"]').forEach(function (a) { a.href = macFile })
-      document.querySelectorAll('[data-dl="win"]').forEach(function (a) { a.href = winFile })
-      if (mac || win) document.querySelectorAll('.js-dl').forEach(function (a) { a.href = mac ? macFile : winFile })
+      var ua = navigator.userAgent, mac = /Mac/i.test(ua) && !/iPhone|iPad/i.test(ua), win = /Windows/i.test(ua)
+      var files = { arm: 'downloads/Veewpot-0.1.0-mac-arm64.dmg', intel: 'downloads/Veewpot-0.1.0-mac-x64.dmg' }
+      var winFile = 'downloads/Veewpot-0.1.0-windows-setup.exe'
+      function apply(chip) {
+        var other = chip === 'arm' ? 'intel' : 'arm'
+        document.querySelectorAll('[data-dl="mac"]').forEach(function (a) { a.href = files[chip] })
+        document.querySelectorAll('[data-mac-label]').forEach(function (a) { a.textContent = chip === 'arm' ? 'Download for Apple chip' : 'Download for Intel' })
+        document.querySelectorAll('[data-mac-alt]').forEach(function (a) { a.href = files[other]; a.textContent = other === 'arm' ? 'Download for Apple chip' : 'Download for Intel' })
+        document.querySelectorAll('[data-alt-q]').forEach(function (s) { s.textContent = other === 'arm' ? 'Apple chip Mac?' : 'Intel Mac?' })
+        document.querySelectorAll('[data-dl="win"]').forEach(function (a) { a.href = winFile })
+        if (mac || win) document.querySelectorAll('.js-dl').forEach(function (a) { a.href = mac ? files[chip] : winFile })
+      }
+      function gpuChip() {
+        try {
+          var gl = document.createElement('canvas').getContext('webgl')
+          var ext = gl && gl.getExtension('WEBGL_debug_renderer_info')
+          var r = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl ? gl.getParameter(gl.RENDERER) : ''
+          if (/Apple (M\d|GPU)/i.test(r)) return 'arm'
+          if (/Intel|AMD|Radeon|NVIDIA/i.test(r)) return 'intel'
+        } catch (e) {}
+        return 'arm'
+      }
+      apply('arm')
+      if (!mac) return
+      var uad = navigator.userAgentData
+      if (uad && uad.getHighEntropyValues) {
+        uad.getHighEntropyValues(['architecture']).then(function (v) {
+          apply(v.architecture === 'x86' ? 'intel' : v.architecture === 'arm' ? 'arm' : gpuChip())
+        }, function () { apply(gpuChip()) })
+      } else apply(gpuChip())
     })()
 
     // Hero stars

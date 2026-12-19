@@ -253,6 +253,20 @@ ipcMain.handle('set-color-scheme', async (_e, { wcId, scheme }) => {
     return true
   } catch { return false }
 })
+// Touch emulation for phones and tablets: touch events, pointer: coarse, hover: none,
+// and mouse drags turned into finger swipes (like Chrome's device mode)
+ipcMain.handle('set-touch', async (_e, { wcId, on }) => {
+  const wc = webContents.fromId(wcId)
+  if (!wc) return false
+  const dbg = wc.debugger
+  if (!on && !dbg.isAttached()) return true
+  try {
+    if (!dbg.isAttached()) dbg.attach('1.3')
+    await dbg.sendCommand('Emulation.setTouchEmulationEnabled', on ? { enabled: true, maxTouchPoints: 5 } : { enabled: false })
+    await dbg.sendCommand('Emulation.setEmitTouchEventsForMouse', on ? { enabled: true, configuration: 'mobile' } : { enabled: false })
+    return true
+  } catch { return false }
+})
 ipcMain.on('set-app-theme', (_e, theme) => { nativeTheme.themeSource = theme })
 // Sign-in window: log in to the site in a full window that shares the devices' session
 ipcMain.handle('login-window', (e, url) => new Promise((resolve) => {

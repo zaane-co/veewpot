@@ -31,6 +31,7 @@ contextBridge.exposeInMainWorld('breakpoint', {
   trashShot: (f) => ipcRenderer.invoke('shots-trash', f),
   setColorScheme: (wcId, scheme) => ipcRenderer.invoke('set-color-scheme', { wcId, scheme }),
   setAppTheme: (theme) => ipcRenderer.send('set-app-theme', theme),
+  setTouch: (wcId, on) => ipcRenderer.invoke('set-touch', { wcId, on }),
   setSafeArea: (wcId, insets) => ipcRenderer.invoke('set-safe-area', { wcId, insets }),
   platform: process.platform,
   loginWindow: (url) => ipcRenderer.invoke('login-window', url),

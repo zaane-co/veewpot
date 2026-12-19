@@ -90,6 +90,7 @@ interface Props {
   ownOrigin?: string
   frameMode?: 'off' | 'browser' | 'home'
   colorScheme?: 'light' | 'dark' | null
+  touch?: boolean
   onSetUrl: (input: string) => void
   onDuplicate?: () => void
   onLock: () => void
@@ -129,6 +130,17 @@ export default function DeviceFrame(p: Props) {
     el.addEventListener('dom-ready', apply)
     return () => el.removeEventListener('dom-ready', apply)
   }, [scheme])
+
+  // Phones and tablets act like touch screens when touch mode is on
+  const touch = !!p.touch && (p.device.kind === 'phone' || p.device.kind === 'tablet')
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const apply = () => { try { window.breakpoint.setTouch(el.getWebContentsId(), touch) } catch {} }
+    apply()
+    el.addEventListener('dom-ready', apply)
+    return () => el.removeEventListener('dom-ready', apply)
+  }, [touch])
 
   // Tell the page about the notch / home bar, so env(safe-area-inset-*) works like on a real phone
   useEffect(() => {
