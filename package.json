@@ -27,7 +27,7 @@
     "mac": {
       "category": "public.app-category.developer-tools",
       "icon": "build/icon.png",
-      "identity": null,
+      "identity": "-",
       "target": [
         {
           "target": "dmg"
@@ -36,7 +36,8 @@
           "target": "zip"
         }
       ],
-      "artifactName": "Veewpot-${version}-mac-${arch}.${ext}"
+      "artifactName": "Veewpot-${version}-mac-${arch}.${ext}",
+      "hardenedRuntime": false
     },
     "dmg": {
       "title": "Veewpot"
