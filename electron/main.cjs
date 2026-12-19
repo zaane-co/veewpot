@@ -327,14 +327,7 @@ async function grabFromBrowser() {
 // ---------- menu bar icon ----------
 function trayIcon() {
   if (process.platform !== 'darwin') return nativeImage.createFromPath(path.join(__dirname, 'icon.png')).resize({ width: 16, height: 16 })
-  const W = 36, H = 36, buf = Buffer.alloc(W * H * 4)
-  const px = (x, y) => { const i = (y * W + x) * 4; buf[i + 3] = 255 }
-  for (let y = 4; y < 32; y++) for (let x = 10; x < 26; x++) {
-    const corner = (x < 11 || x > 24) && (y < 5 || y > 30)
-    if (!corner && (x < 12 || x > 23 || y < 6 || y > 29)) px(x, y)
-  }
-  for (let y = 25; y < 28; y++) for (let x = 16; x < 20; x++) px(x, y)
-  const img = nativeImage.createFromBitmap(buf, { width: W, height: H, scaleFactor: 2 })
+  const img = nativeImage.createFromPath(path.join(__dirname, 'trayTemplate.png'))
   img.setTemplateImage(true)
   return img
 }
