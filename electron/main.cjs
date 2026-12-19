@@ -17,6 +17,9 @@ const DEV_URL = process.env.VITE_DEV_URL
 const APP_DIR = path.join(__dirname, '..')
 const HOTKEY = process.platform === 'win32' ? 'Control+Shift+Alt+V' : 'Control+Shift+B'
 let mainWindow = null
+// Capture mode: VEEWPOT_CAPTURE=shots.json takes app screenshots, using a throwaway profile
+const CAPTURE = process.env.VEEWPOT_CAPTURE
+if (CAPTURE) app.setPath('userData', path.join(require('os').tmpdir(), 'veewpot-capture'))
 let tray = null
 let rendererReady = false
 let recents = []
@@ -352,7 +355,9 @@ app.whenReady().then(() => {
   const ua = app.userAgentFallback.replace(/\s(Electron|breakpoint|veewpot)\/\S+/gi, '')
   app.userAgentFallback = ua
   bpSession().setUserAgent(ua)
+  if (process.platform === 'darwin' && !app.isPackaged) app.dock.setIcon(path.join(__dirname, '..', 'build', 'icon.png'))
   showMain()
+  if (CAPTURE) return runCapture()
   handleArgs(process.argv.slice(1))
   tray = new Tray(trayIcon())
   tray.setToolTip('Veewpot')
@@ -364,3 +369,37 @@ app.whenReady().then(() => {
 app.on('will-quit', () => globalShortcut.unregisterAll())
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit() })
 app.on('activate', () => { if (!mainWindow) showMain() })
+
+async function runCapture() {
+  const plan = JSON.parse(fs.readFileSync(CAPTURE, 'utf8'))
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+  const wc = mainWindow.webContents
+  setTimeout(() => app.exit(1), 10 * 60 * 1000)
+  mainWindow.setAlwaysOnTop(true, 'screen-saver')
+  await new Promise((r) => (wc.isLoading() ? wc.once('did-finish-load', r) : r()))
+  await wait(2000)
+  for (const shot of plan.shots) {
+    mainWindow.setContentSize(shot.width || 1600, shot.height || 1000)
+    await wc.executeJavaScript(`localStorage.clear(); Object.entries(${JSON.stringify(shot.state || {})}).forEach(([k, v]) => localStorage.setItem(k, JSON.stringify(v)))`)
+    wc.reload()
+    await new Promise((r) => wc.once('did-finish-load', r))
+    if (plan.css) await wc.insertCSS(plan.css)
+    await wait(shot.wait || 6000)
+    if (shot.js) { await wc.executeJavaScript(shot.js); await wait(shot.after || 1500) }
+    // Settle pages that animate text in and out, so every device shows its content
+    const settle = `(() => { try { document.getAnimations().forEach((a) => { try { a.finish() } catch {} });
+      for (const el of document.querySelectorAll('h1,h2,h3,p,a,button,span,img,div')) {
+        const r = el.getBoundingClientRect(); if (r.top > innerHeight || r.bottom < 0 || !r.width || r.width * r.height > innerWidth * innerHeight * 0.5) continue
+        const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || cs.display === 'none') continue
+        if (parseFloat(cs.opacity) < 1) { el.style.setProperty('opacity', '1', 'important'); el.style.setProperty('transform', 'none', 'important'); el.style.setProperty('filter', 'none', 'important') }
+      } } catch {} })()`
+    for (const c of webContents.getAllWebContents()) if (c.getType() === 'webview') { try { await c.executeJavaScript(settle) } catch {} }
+    await wait(800)
+    mainWindow.show(); mainWindow.focus()
+    let img = null
+    for (let i = 0; i < 4 && !img; i++) { try { img = await wc.capturePage() } catch { await wait(1500) } }
+    if (!img) { console.error('capture failed: ' + shot.name); continue }
+    fs.writeFileSync(path.join(plan.out, shot.name + '.png'), img.toPNG())
+  }
+  app.exit(0)
+}

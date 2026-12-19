@@ -60,12 +60,16 @@
     @keyframes drift { from { transform: translate3d(-4%, 2%, 0) rotate(0deg); } to { transform: translate3d(4%, -3%, 0) rotate(3deg); } }
 
     /* hero */
-    .hero { margin: 6px 6px 0; min-height: min(calc(100vh - 106px), 860px); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 80px 24px 110px; }
+    .hero { margin: 6px 6px 0; min-height: min(calc(100vh - 106px), 860px); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 90px 24px 70px; }
     .hero-mark { width: 150px; height: auto; margin-bottom: 36px; filter: drop-shadow(0 10px 40px #8fa2ff66); }
     .hero h1 { font-size: clamp(44px, 6vw, 80px); line-height: 1.02; }
     .hero p { color: #b5b5bd; font-size: 16px; line-height: 1.6; margin: 22px 0 34px; }
     .hero .cta { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
     .hero .pill { height: 44px; padding: 0 22px; font-size: 15px; }
+    .hero-shot { width: min(1120px, 100%); margin-top: 64px; padding: 6px; border-radius: 16px; background: #ffffff14; border: 1px solid #ffffff22; box-shadow: 0 40px 120px #000a; }
+    .hero-shot img { display: block; width: 100%; border-radius: 11px; }
+    .view.img { margin: -12px; } .view.img img { display: block; width: 100%; border-radius: 9px; }
+    .role-shot { position: absolute; inset: 24px 0 0 24px; width: calc(100% - 24px); height: calc(100% - 24px); object-fit: cover; object-position: left top; border-radius: 12px 0 0 0; border: 1px solid var(--line); box-shadow: 0 20px 60px #0000001a; }
 
     /* marquee */
     .marquee { overflow: hidden; padding: 28px 0; border-bottom: 1px solid var(--line); mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); }
@@ -168,7 +172,7 @@
     .ad.p { width: 92px; height: 190px; } .ad.t { width: 150px; height: 210px; border-radius: 12px; } .ad.d { flex: 1; height: 230px; border-radius: 8px; border-width: 4px; }
     .ad div { padding: 8px; } .ad i { display: block; height: 7px; border-radius: 4px; background: #dfe2e8; margin: 6px 0; } .ad i.b { height: 40px; background: var(--blue); border-radius: 6px; }
     .ad.warn { outline: 3px solid var(--red); outline-offset: 3px; }
-    .role-note { position: absolute; left: 50%; top: 70px; transform: translateX(-50%); background: var(--ink); color: #fff; font-size: 12px; padding: 8px 12px; border-radius: 999px; white-space: nowrap; box-shadow: 0 10px 30px #0004; }
+    .role-note { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: #fff; font-size: 12px; padding: 8px 12px; border-radius: 999px; white-space: nowrap; box-shadow: 0 10px 30px #0004; }
 
     /* private grid */
     .priv { display: grid; grid-template-columns: 1fr 1.3fr; gap: 56px; }
@@ -267,6 +271,7 @@
       <a class="pill pill-white js-dl" href="#download">Download free</a>
       <a class="pill pill-glass" href="#how">See how it works</a>
     </div>
+    <div class="hero-shot"><img src="shots/app-dark.jpg" alt="Veewpot showing a website on iPhone, Pixel, iPad and MacBook at once" /></div>
   </header>
 
   <div class="marquee" aria-label="Works with">
@@ -301,18 +306,8 @@
       </div>
       <div class="aurora visual rv">
         <div class="panel">
-          <div class="view on">
-            <div class="panel-head"><b>Layout check</b><span>4 devices, 3 issues</span></div>
-            <div class="prow"><span class="dot" style="background:var(--red)"></span><span class="t">Sideways scroll<small>iPhone SE: page is 23px wider than the screen</small></span></div>
-            <div class="prow"><span class="dot" style="background:var(--orange)"></span><span class="t">Text cut off<small>iPad Air: "Start your free trial" is clipped</small></span></div>
-            <div class="prow"><span class="dot" style="background:var(--yellow)"></span><span class="t">Small tap target<small>Pixel 9: menu button is 32x32px</small></span></div>
-            <div class="prow"><span class="ok">✓</span><span class="t">MacBook Air<small>No problems found</small></span></div>
-          </div>
-          <div class="view">
-            <div class="panel-head"><b>Open on your phone</b><span>Same Wi-Fi</span></div>
-            <div class="qr" id="qr"></div>
-            <div class="prow"><span class="dot" style="background:var(--green)"></span><span class="t">Connected<small>Scroll, taps and typing sync both ways</small></span></div>
-          </div>
+          <div class="view on img"><img src="shots/crop-check.jpg" alt="Layout check listing problems found on iPhone SE" /></div>
+          <div class="view img"><img src="shots/crop-phone.jpg" alt="QR code to open the page on your phone" /></div>
           <div class="view">
             <div class="panel-head"><b>Alt+click</b><span>Opening source</span></div>
             <div class="mono">&lt;button class="hero-cta"&gt;Get started&lt;/button&gt;</div>
@@ -385,7 +380,7 @@
     </div>
   </div>
 
-  <section class="roles">
+  <section class="roles" id="roles">
     <div class="wrap split">
       <div class="rv">
         <h2>Made for everyone<br /><span class="fade">who ships to screens.</span></h2>
@@ -397,15 +392,8 @@
         </div>
       </div>
       <div class="preview rv">
-        <div class="app">
-          <div class="app-bar"><i></i><i></i><i></i><span id="role-url">localhost:3000</span></div>
-          <div class="app-body">
-            <div class="ad p" id="role-phone"><div><i></i><i class="b"></i><i></i><i></i><i></i></div></div>
-            <div class="ad t"><div><i></i><i class="b"></i><i></i><i></i><i></i></div></div>
-            <div class="ad d"><div><i style="width:40%"></i><i class="b" style="height:70px"></i><i></i><i style="width:70%"></i></div></div>
-          </div>
-        </div>
-        <div class="role-note" id="role-note">Opened app/page.tsx:42 in VS Code</div>
+        <img class="role-shot" id="role-img" src="shots/app-dark.jpg" alt="Veewpot app" />
+        <div class="role-note" id="role-note">Every device scrolls together</div>
       </div>
     </div>
   </section>
@@ -513,14 +501,14 @@
     var views = document.querySelectorAll('.visual .view')
     tabs('tabs', function (n) { views.forEach(function (v, k) { v.classList.toggle('on', k === n) }) })
     var roleData = [
-      ['localhost:3000', 'Opened app/page.tsx:42 in VS Code', false],
-      ['my-site.com', 'Dark mode on every device', false],
-      ['staging vs live', 'iPhone SE: +23px overflow', true],
+      ['shots/app-dark.jpg', 'Every device scrolls together'],
+      ['shots/app-light.jpg', 'Light app, real device frames'],
+      ['shots/app-check.jpg', 'Layout check: 65 issues found'],
     ]
+    roleData.forEach(function (r) { new Image().src = r[0] })
     tabs('roles', function (n) {
-      document.getElementById('role-url').textContent = roleData[n][0]
+      document.getElementById('role-img').src = roleData[n][0]
       document.getElementById('role-note').textContent = roleData[n][1]
-      document.getElementById('role-phone').classList.toggle('warn', roleData[n][2])
     })
 
     // Decorative QR

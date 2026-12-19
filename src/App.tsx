@@ -469,6 +469,10 @@ export default function App() {
     >
       <header className="toolbar">
         <div className="drag-space" />
+        <svg className="brand-mark" viewBox="-67 -31 134 62" aria-label="Veewpot">
+          <path className="l" d="M-66.5 -5.5 A31 31 0 0 1 -5.5 -5.5 Z M-66.5 5.5 H-32 V19 H-11.51 A31 31 0 0 1 -66.5 5.5 Z" />
+          <path className="r" d="M66.5 -5.5 A31 31 0 0 0 5.5 -5.5 Z M66.5 5.5 H32 V19 H11.51 A31 31 0 0 0 66.5 5.5 Z" />
+        </svg>
         <button title="Back" onClick={() => stepHistory('back')}><ArrowLeft size={16} /></button>
         <button title="Forward" onClick={() => stepHistory('forward')}><ArrowRight size={16} /></button>
         <button title="Reload all" onClick={() => each((v) => v.reload())}><RefreshCw size={16} /></button>
