@@ -1,5 +1,5 @@
 const {
-  app, BrowserWindow, ipcMain, dialog, shell, nativeImage, clipboard, globalShortcut,
+  app, BrowserWindow, ipcMain, dialog, shell, nativeImage, globalShortcut,
   Tray, Menu, screen, webContents, session, nativeTheme,
 } = require('electron')
 const path = require('path')
@@ -159,10 +159,11 @@ async function fullPage(wcId) {
   return stitchFullPage(wc)
 }
 ipcMain.handle('save-screenshot', (_e, { dataUrl, name }) => {
-  const img = nativeImage.createFromDataURL(dataUrl)
-  clipboard.writeImage(img)
+  // Save only. Copying happens in the window (clipboard.writeImage is gone in Electron 45).
+  const png = nativeImage.createFromDataURL(dataUrl).toPNG()
+  if (!png.length) throw new Error('The capture came back empty')
   const file = path.join(shotsDir(), `${safe(name)}_${stamp()}.png`)
-  fs.writeFileSync(file, img.toPNG())
+  fs.writeFileSync(file, png)
   return file
 })
 ipcMain.handle('capture-all', async (_e, list) => {
@@ -207,7 +208,7 @@ ipcMain.handle('shots-list', async () => {
   }))
 })
 ipcMain.handle('shots-open', (_e, file) => shell.openPath(file))
-ipcMain.handle('shots-copy', (_e, file) => clipboard.writeImage(nativeImage.createFromPath(file)))
+ipcMain.handle('shots-copy', (_e, file) => nativeImage.createFromPath(file).toDataURL())
 ipcMain.handle('shots-trash', (_e, file) => shell.trashItem(file))
 ipcMain.on('start-drag', (e, file) => {
   e.sender.startDrag({ file, icon: nativeImage.createFromPath(file).resize({ width: 96 }) })

@@ -25,7 +25,7 @@ declare global {
       chooseShotsDir: () => Promise<string>
       listShots: () => Promise<{ file: string; mtime: number; thumb: string; name: string; group: string }[]>
       openShot: (file: string) => Promise<string>
-      copyShot: (file: string) => Promise<void>
+      copyShot: (file: string) => Promise<string>
       trashShot: (file: string) => Promise<void>
       setColorScheme: (wcId: number, scheme: 'light' | 'dark' | null) => Promise<boolean>
       setAppTheme: (theme: 'system' | 'light' | 'dark') => void

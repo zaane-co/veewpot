@@ -6,6 +6,7 @@ import {
 import DeviceFrame, { type Overflow } from './DeviceFrame'
 import { DEFAULT_ENABLED, PRESETS, type Device } from './devices'
 import { buildSheet, type SheetItem, type SheetOptions } from './sheet'
+import { copyImage } from './clipboard'
 
 const HASH = new URLSearchParams(location.hash.slice(1))
 const POPOUT = HASH.get('popout')
@@ -334,9 +335,15 @@ export default function App() {
   const saveSheet = async () => {
     if (!sheet) return
     setSheet({ ...sheet, busy: true })
-    const file = await window.breakpoint.saveScreenshot(sheet.preview, `sheet_${sheet.opts.title || 'veewpot'}`)
-    setSheet(null)
-    showToast({ msg: 'Screenshot sheet saved and copied', file, thumb: sheet.preview })
+    try {
+      const file = await window.breakpoint.saveScreenshot(sheet.preview, `sheet_${sheet.opts.title || 'veewpot'}`)
+      const copied = await copyImage(sheet.preview)
+      setSheet(null)
+      showToast({ msg: copied ? 'Screenshot sheet saved and copied' : 'Screenshot sheet saved', file, thumb: sheet.preview })
+    } catch (err) {
+      setSheet({ ...sheet, busy: false })
+      showToast({ msg: errMsg(err, 'Could not save the screenshot sheet') })
+    }
   }
 
   const captureAll = async () => {
@@ -432,7 +439,11 @@ export default function App() {
         onMessage={onMessage}
         onNavigate={onNavigate}
         onHover={holdCanvas}
-        onShot={(name, file, thumb) => showToast({ msg: `${name} saved and copied`, file, thumb })}
+        onShot={(name, file, thumb, copied, err) => {
+          if (err) return showToast({ msg: errMsg(err, `Could not save the ${name} screenshot`) })
+          if (!file) return showToast({ msg: `Taking ${name} screenshot...` })
+          showToast({ msg: copied ? `${name} saved and copied` : `${name} saved`, file, thumb })
+        }}
       />
     )
   })
@@ -734,7 +745,7 @@ export default function App() {
                     <span className="shot-time">{s.group ? `${s.group.replace(/_\d{4}-.*$/, '').replace(/-/g, ' ')} · ` : ''}{ago(s.mtime)}</span>
                   </div>
                   <div className="shot-actions">
-                    <button title="Copy" onClick={() => { window.breakpoint.copyShot(s.file); showToast({ msg: 'Copied' }) }}><Copy size={13} /></button>
+                    <button title="Copy" onClick={async () => showToast({ msg: (await copyImage(await window.breakpoint.copyShot(s.file))) ? 'Copied' : 'Could not copy' })}><Copy size={13} /></button>
                     <button title="Show in Finder" onClick={() => window.breakpoint.revealFile(s.file)}><Folder size={13} /></button>
                     <button title="Move to Trash" onClick={async () => { await window.breakpoint.trashShot(s.file); setShelf((l) => l && l.filter((x) => x.file !== s.file)) }}><Trash2 size={13} /></button>
                   </div>

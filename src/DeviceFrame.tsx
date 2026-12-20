@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { BatteryFull, Camera, Code2, Copy, Link2, Lock, LockOpen, MoreHorizontal, PictureInPicture2, RefreshCw, RotateCw, Signal, Wifi, X } from 'lucide-react'
 import type { Device } from './devices'
+import { copyImage } from './clipboard'
 
 export interface Overflow { px: number; selector: string }
 
@@ -101,7 +102,7 @@ interface Props {
   register: (id: string, el: WebviewTag | null) => void
   onMessage: (id: string, channel: string, data: any) => void
   onNavigate: (id: string, url: string) => void
-  onShot: (name: string, file: string, thumb: string) => void
+  onShot: (name: string, file: string, thumb: string, copied?: boolean, err?: unknown) => void
   onHover?: (over: boolean) => void
 }
 
@@ -188,9 +189,15 @@ export default function DeviceFrame(p: Props) {
   }, [])
 
   const shot = async () => {
-    const dataUrl = (await ref.current!.capturePage()).toDataURL()
-    const file = await window.breakpoint.saveScreenshot(dataUrl, p.device.name)
-    p.onShot(p.device.name, file, dataUrl)
+    p.onShot(p.device.name, '', '')
+    try {
+      const dataUrl = (await ref.current!.capturePage()).toDataURL()
+      const file = await window.breakpoint.saveScreenshot(dataUrl, p.device.name)
+      const copied = await copyImage(dataUrl)
+      p.onShot(p.device.name, file, dataUrl, copied)
+    } catch (err) {
+      p.onShot(p.device.name, '', '', false, err)
+    }
   }
   const devtools = () => {
     const el = ref.current!
