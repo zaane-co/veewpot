@@ -54,7 +54,7 @@
     .nav.small { width: min(820px, calc(100vw - 24px)); top: 12px; }
     .nav-in { display: flex; align-items: center; gap: 16px; height: 60px; padding: 0 10px 0 20px; background: #ffffffeb; backdrop-filter: blur(14px); border: 1px solid var(--line); border-radius: 999px; box-shadow: 0 8px 30px #0000000f; }
     .logo { display: flex; align-items: center; gap: 8px; font-family: 'Inter Tight'; font-weight: 600; font-size: 20px; letter-spacing: -0.03em; }
-    .logo img { width: 36px; }
+    .logo img { height: 28px; width: auto; display: block; }
     .links { flex: 1; display: flex; justify-content: center; gap: 28px; font-size: 14px; font-weight: 500; }
     .links a { position: relative; }
     .links a::after { content: ''; position: absolute; left: 0; right: 0; bottom: -4px; height: 1.5px; background: var(--ink); transform: scaleX(0); transition: transform .3s var(--ease); }
@@ -271,7 +271,7 @@
 <body>
   <header class="nav" id="nav">
     <div class="nav-in">
-      <a class="logo" href="#"><img src="veewpot-mark-dark.svg" alt="" />Veewpot</a>
+      <a class="logo" href="#"><img src="veewpot-wordmark.svg" alt="Veewpot" /></a>
       <nav class="links">
         <a href="#">Home</a><a href="#features">Features</a><a href="#tools">Tools</a><a href="#download">Pricing</a><a href="#faq">FAQ</a><a href="#changelog">Changelog</a>
       </nav>
@@ -561,7 +561,7 @@
   <footer>
     <div class="wrap">
       <div class="foot">
-        <a class="logo" href="#" style="font-size:18px"><img src="veewpot-mark-dark.svg" alt="" style="width:32px" />Veewpot</a>
+        <a class="logo" href="#"><img src="veewpot-wordmark.svg" alt="Veewpot" style="height:26px" /></a>
         <nav><a href="#features">Overview</a><a href="#changelog">Changelog</a><a href="#faq">FAQ</a></nav>
         <span class="right"><b>Veewpot</b> © 2026 Zaane. All rights reserved</span>
       </div>
