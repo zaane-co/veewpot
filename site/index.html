@@ -487,16 +487,16 @@
           <div class="plan-top">Mac</div>
           <div class="plan-in">
             <div class="price">Free</div><div class="per">during beta</div><small>macOS 12 or newer</small>
-            <a class="btn btn-grey" href="downloads/Veewpot-0.1.0-mac-arm64.dmg" data-dl="mac" data-mac-label>Download for Apple chip</a>
+            <a class="btn btn-grey" href="https://github.com/zaane-co/veewpot-releases/releases/download/v0.1.0/Veewpot-0.1.0-mac-arm64.dmg" data-dl="mac" data-mac-label>Download for Apple chip</a>
             <ul class="checks"><li><b><i data-i="check"></i></b>Every feature included</li><li><b><i data-i="check"></i></b>Menu bar icon and hotkey</li><li><b><i data-i="check"></i></b>Log in through your browser</li></ul>
-            <span class="alt-link"><span data-alt-q>Intel Mac?</span> <a href="downloads/Veewpot-0.1.0-mac-x64.dmg" data-mac-alt>Download for Intel</a></span>
+            <span class="alt-link"><span data-alt-q>Intel Mac?</span> <a href="https://github.com/zaane-co/veewpot-releases/releases/download/v0.1.0/Veewpot-0.1.0-mac-x64.dmg" data-mac-alt>Download for Intel</a></span>
           </div>
         </div>
         <div class="plan dark rv d1">
           <div class="plan-top">Windows <span class="badge">New</span></div>
           <div class="plan-in">
             <div class="price">Free</div><div class="per">during beta</div><small>Windows 10 and 11, 64-bit</small>
-            <a class="btn btn-dark" href="downloads/Veewpot-0.1.0-windows-setup.exe">Download for Windows</a>
+            <a class="btn btn-dark" href="https://github.com/zaane-co/veewpot-releases/releases/download/v0.1.0/Veewpot-0.1.0-windows-setup.exe">Download for Windows</a>
             <ul class="checks"><li><b><i data-i="check"></i></b>Every feature included</li><li><b><i data-i="check"></i></b>System tray icon and hotkey</li><li><b><i data-i="check"></i></b>Phone preview over Wi-Fi</li></ul>
             <span class="alt-link">Installs for your user, no admin needed.</span>
           </div>
@@ -607,8 +607,8 @@
     // Chrome/Edge/Brave report it through userAgentData, Safari/Firefox through the GPU name.
     ;(function () {
       var ua = navigator.userAgent, mac = /Mac/i.test(ua) && !/iPhone|iPad/i.test(ua), win = /Windows/i.test(ua)
-      var files = { arm: 'downloads/Veewpot-0.1.0-mac-arm64.dmg', intel: 'downloads/Veewpot-0.1.0-mac-x64.dmg' }
-      var winFile = 'downloads/Veewpot-0.1.0-windows-setup.exe'
+      var files = { arm: 'https://github.com/zaane-co/veewpot-releases/releases/download/v0.1.0/Veewpot-0.1.0-mac-arm64.dmg', intel: 'https://github.com/zaane-co/veewpot-releases/releases/download/v0.1.0/Veewpot-0.1.0-mac-x64.dmg' }
+      var winFile = 'https://github.com/zaane-co/veewpot-releases/releases/download/v0.1.0/Veewpot-0.1.0-windows-setup.exe'
       function apply(chip) {
         var other = chip === 'arm' ? 'intel' : 'arm'
         document.querySelectorAll('[data-dl="mac"]').forEach(function (a) { a.href = files[chip] })
