@@ -52,7 +52,7 @@
           ]
         }
       ],
-      "signAndEditExecutable": false,
+      "signAndEditExecutable": true,
       "artifactName": "Veewpot-${version}-windows-setup.${ext}"
     },
     "nsis": {

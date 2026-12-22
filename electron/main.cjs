@@ -33,7 +33,7 @@ function makeWindow({ width, height, hash, minWidth = 900, minHeight = 600 }) {
   const win = new BrowserWindow({
     width, height, minWidth, minHeight,
     backgroundColor: '#0e0f12',
-    ...(process.platform === 'darwin' ? { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 14, y: 16 } } : { autoHideMenuBar: true }),
+    ...(process.platform === 'darwin' ? { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 14, y: 16 } } : { autoHideMenuBar: true, icon: path.join(__dirname, 'icon.png') }),
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), webviewTag: true, contextIsolation: true, nodeIntegration: false },
   })
   if (DEV_URL) win.loadURL(DEV_URL + (hash ? '#' + hash : ''))
