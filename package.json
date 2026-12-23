@@ -1,7 +1,7 @@
 {
   "name": "veewpot",
   "productName": "Veewpot",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "See your website on every device at once, in sync",
   "main": "electron/main.cjs",
