@@ -12,6 +12,7 @@ const staticServer = require('./static.cjs')
 const phone = require('./phone.cjs')
 const browserLogin = require('./browser-login.cjs')
 const { fullPage: stitchFullPage } = require('./fullpage.cjs')
+const native = require('./native.cjs')
 
 const DEV_URL = process.env.VITE_DEV_URL
 const APP_DIR = path.join(__dirname, '..')
@@ -232,6 +233,35 @@ ipcMain.handle('pick-folder', async (e) => {
   })
   return r.canceled ? null : staticServer.serve(r.filePaths[0])
 })
+// ---------- native apps (iOS simulators, Android emulators and phones) ----------
+const nativeCall = (fn) => async (_e, ...args) => {
+  try { return { ok: true, value: await fn(...args) } } catch (err) { return { ok: false, error: err.message === 'needs-idb' ? 'needs-idb' : native.errText(err) } }
+}
+ipcMain.handle('native-list', nativeCall(() => native.list()))
+ipcMain.handle('native-boot', nativeCall((id) => native.boot(id)))
+ipcMain.handle('native-shutdown', nativeCall((id) => native.shutdown(id)))
+ipcMain.handle('native-inspect', nativeCall((file) => native.inspectApp(file)))
+ipcMain.handle('native-install', nativeCall((id, appInfo) => native.installAndLaunch(id, appInfo)))
+ipcMain.handle('native-input', nativeCall((id, ev) => native.input(id, ev)))
+ipcMain.handle('native-appearance', nativeCall((id, scheme) => native.setAppearance(id, scheme)))
+ipcMain.handle('native-rotate', nativeCall((id) => native.rotate(id)))
+ipcMain.handle('native-screen', nativeCall((id, size) => native.setScreen(id, size)))
+ipcMain.handle('native-open-url', nativeCall((id, url) => native.openUrl(id, url)))
+ipcMain.handle('native-open-simulator', nativeCall((id) => native.openSimulator(id)))
+ipcMain.handle('native-capture', nativeCall(async (id) => 'data:image/png;base64,' + (await native.capture(id)).toString('base64')))
+ipcMain.on('native-stream', (e, { id, on }) => {
+  if (!on) return native.stopStream(id)
+  const wc = e.sender
+  native.startStream(id, (msg) => { if (!wc.isDestroyed()) wc.send('native-frame', msg) })
+})
+ipcMain.handle('native-pick-app', async (e) => {
+  const r = await dialog.showOpenDialog(BrowserWindow.fromWebContents(e.sender), {
+    title: 'Choose an iOS simulator .app or an Android .apk',
+    properties: ['openFile'],
+    filters: [{ name: 'Apps', extensions: ['app', 'apk', 'ipa', 'aab'] }],
+  })
+  return r.canceled ? null : r.filePaths[0]
+})
 ipcMain.handle('set-safe-area', async (_e, { wcId, insets }) => {
   const wc = webContents.fromId(wcId)
   if (!wc) return false
@@ -401,7 +431,7 @@ app.whenReady().then(() => {
   tray.on('right-click', pop)
   globalShortcut.register(HOTKEY, grabFromBrowser)
 })
-app.on('will-quit', () => globalShortcut.unregisterAll())
+app.on('will-quit', () => { globalShortcut.unregisterAll(); native.stopAll() })
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit() })
 app.on('activate', () => { if (!mainWindow) showMain() })
 

@@ -301,3 +301,64 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 
 /* Device buttons show on hover (and stay when switched on), so names have room */
 .device:not(:hover) .device-actions button:not(.on) { display: none; }
+
+/* ---------- mode switch (Websites / Apps) ---------- */
+.mode-switch { display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); margin-right: 6px; }
+.toolbar .mode-switch button { height: 26px; padding: 0 10px; font-size: 12px; font-weight: 600; border-radius: 7px; }
+.toolbar .mode-switch button.on { background: var(--accent); color: #fff; }
+
+/* ---------- native apps ---------- */
+.drag-fill { flex: 1; align-self: stretch; -webkit-app-region: drag !important; }
+.toolbar .na-app { max-width: 280px; color: var(--text); border: 1px solid var(--line); background: var(--bg); }
+.toolbar .na-app span:not(.na-os) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.na-primary {
+  display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 8px;
+  background: var(--accent) !important; color: #fff !important; font-weight: 600; font-size: 13px;
+}
+.na-primary:disabled { background: var(--line) !important; color: var(--muted) !important; cursor: default; }
+.na-os { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; color: #fff; flex-shrink: 0; }
+.na-os.ios { background: #3d5afe; }
+.na-os.android { background: #2e9e5b; }
+.na-count { font-size: 11px; font-weight: 700; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--panel-2); color: var(--text); display: inline-grid; place-items: center; }
+.toolbar button.on .na-count { background: #fff; color: var(--accent); }
+.na-picker { width: 360px; }
+.na-picker-head { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px 6px; font-size: 13px; font-weight: 600; }
+.na-picker .seg-label { padding: 8px 10px 2px; margin: 0; }
+.na-dot { width: 7px; height: 7px; border-radius: 50%; background: #30a46c; flex-shrink: 0; }
+.na-none { padding: 6px 10px; margin: 0; font-size: 13px; color: var(--muted); }
+.na-note { display: flex; flex-direction: column; gap: 3px; padding: 10px; margin: 6px 4px 2px; border-radius: 8px; background: var(--panel-2); font-size: 12px; line-height: 1.45; color: var(--muted); }
+.na-note b { color: var(--text); font-size: 12px; }
+.na-link { width: 340px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.na-link input { height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font-size: 13px; outline: none; }
+.na-link input:focus { border-color: var(--accent); }
+.na-link .na-primary { justify-content: center; }
+.na-busy { display: flex; align-items: center; gap: 8px; padding: 8px 16px; font-size: 12px; background: var(--panel); border-bottom: 1px solid var(--line); color: var(--muted); }
+.spin { animation: na-spin 1s linear infinite; }
+@keyframes na-spin { to { transform: rotate(360deg); } }
+
+.na-empty { margin: auto; max-width: 520px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; color: var(--muted); padding: 40px 0; }
+.na-empty > svg { color: var(--accent); }
+.na-empty h2 { margin: 6px 0 0; font-size: 20px; color: var(--text); letter-spacing: -0.01em; }
+.na-empty p { margin: 0; font-size: 14px; line-height: 1.5; }
+.na-empty ol { text-align: left; font-size: 13px; line-height: 1.7; margin: 6px 0 10px; padding-left: 20px; }
+.na-empty code { font-size: 12px; padding: 1px 5px; border-radius: 4px; background: var(--panel-2); color: var(--text); }
+.na-notes { width: 100%; text-align: left; margin-top: 10px; }
+
+.na-device .device-bar { flex-wrap: nowrap; }
+.na-device:not(:hover) .na-actions button { display: grid; }
+.na-actions { gap: 0; }
+.na-screen { display: block; height: 28px; margin-bottom: 8px; padding: 0 8px; border-radius: 7px; border: 1px solid var(--line); background: var(--panel); color: var(--text); font: inherit; font-size: 12px; }
+.na-screen-box {
+  position: relative; overflow: hidden; border-radius: 28px; background: #000; border: 1px solid var(--line);
+  touch-action: none; user-select: none; cursor: default;
+}
+.na-screen-box.tablet { border-radius: 18px; }
+.na-device.locked .na-screen-box { border: 2px solid var(--accent); }
+.na-screen-box img { width: 100%; height: 100%; display: block; object-fit: fill; pointer-events: none; }
+.na-wait { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: #b9bfcc; font-size: 13px; text-align: center; padding: 16px; background: #111318; }
+.na-wait small { color: #7d8494; font-size: 12px; }
+.na-sync-badge { position: absolute; top: 10px; right: 12px; font-size: 10px; font-weight: 700; color: #fff; background: var(--accent); padding: 2px 7px; border-radius: 4px; pointer-events: none; }
+.na-toast { max-width: min(720px, 90vw); }
+.na-toast.err { background: #e5484d; border-color: #e5484d; color: #fff; }
+.na-toast button { color: inherit; display: grid; place-items: center; }
+.toolbar.na-bar button { font-size: 13px; }

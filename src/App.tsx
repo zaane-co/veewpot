@@ -7,6 +7,7 @@ import DeviceFrame, { type Overflow } from './DeviceFrame'
 import { DEFAULT_ENABLED, PRESETS, type Device } from './devices'
 import { buildSheet, type SheetItem, type SheetOptions } from './sheet'
 import { copyImage } from './clipboard'
+import AppsView, { ModeSwitch } from './AppsView'
 
 const HASH = new URLSearchParams(location.hash.slice(1))
 const POPOUT = HASH.get('popout')
@@ -57,6 +58,7 @@ export default function App() {
   const [siteScheme, setSiteScheme] = useStored<'auto' | 'light' | 'dark'>('bp.siteScheme', 'auto')
   const [touch, setTouch] = useStored<boolean>('bp.touch', true)
   const [network, setNetwork] = useStored<string>('bp.network', 'none')
+  const [mode, setMode] = useStored<'web' | 'apps'>('bp.mode', 'web')
   const [netMenu, setNetMenu] = useState(false)
   const [appearance, setAppearance] = useState(false)
   const [frameMode, setFrameMode] = useStored<'off' | 'browser' | 'home'>('bp.frameMode', 'off')
@@ -463,6 +465,8 @@ export default function App() {
     </div>
   )
 
+  if (!POPOUT && mode === 'apps') return <AppsView onMode={setMode} />
+
   if (POPOUT) {
     return (
       <div className="app">
@@ -491,6 +495,7 @@ export default function App() {
           <path className="l" d="M-66.5 -5.5 A31 31 0 0 1 -5.5 -5.5 Z M-66.5 5.5 H-32 V19 H-11.51 A31 31 0 0 1 -66.5 5.5 Z" />
           <path className="r" d="M66.5 -5.5 A31 31 0 0 0 5.5 -5.5 Z M66.5 5.5 H32 V19 H11.51 A31 31 0 0 0 66.5 5.5 Z" />
         </svg>
+        <ModeSwitch mode="web" onChange={setMode} />
         <button title="Back" onClick={() => stepHistory('back')}><ArrowLeft size={16} /></button>
         <button title="Forward" onClick={() => stepHistory('forward')}><ArrowRight size={16} /></button>
         <button title="Reload all" onClick={() => each((v) => v.reload())}><RefreshCw size={16} /></button>

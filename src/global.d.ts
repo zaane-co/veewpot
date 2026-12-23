@@ -1,5 +1,15 @@
 import type * as React from 'react'
 
+export type NativeResult<T> = { ok: true; value: T } | { ok: false; error: string }
+export interface NativeDevice { id: string; platform: 'ios' | 'android'; name: string; os: string; running: boolean; kind: 'phone' | 'tablet' }
+export interface NativeApp { file: string; platform: 'ios' | 'android'; id: string | null; name: string }
+export type NativeInput =
+  | { kind: 'tap'; x: number; y: number }
+  | { kind: 'swipe'; x: number; y: number; x2: number; y2: number; ms?: number }
+  | { kind: 'text'; text: string }
+  | { kind: 'key'; key: 'enter' | 'backspace' }
+  | { kind: 'button'; button: 'home' | 'back' | 'apps' }
+
 declare global {
   interface Window {
     breakpoint: {
@@ -37,6 +47,23 @@ declare global {
       loginBrowsers: () => Promise<{ id: string; name: string }[]>
       loginOpen: (id: string, url: string) => Promise<void>
       loginImport: (id: string, url: string) => Promise<number>
+      native: {
+        list: () => Promise<NativeResult<{ devices: NativeDevice[]; notes: string[]; tools: { xcode: boolean; idb: boolean; adb: boolean; emulator: boolean } }>>
+        boot: (id: string) => Promise<NativeResult<boolean>>
+        shutdown: (id: string) => Promise<NativeResult<boolean>>
+        inspect: (file: string) => Promise<NativeResult<NativeApp>>
+        install: (id: string, app: NativeApp) => Promise<NativeResult<{ ok?: boolean; skipped?: boolean; launched?: boolean }>>
+        input: (id: string, ev: NativeInput) => Promise<NativeResult<boolean>>
+        appearance: (id: string, scheme: 'light' | 'dark') => Promise<NativeResult<boolean>>
+        rotate: (id: string) => Promise<NativeResult<boolean>>
+        screen: (id: string, size: { w: number; h: number; dpi?: number } | null) => Promise<NativeResult<boolean>>
+        openUrl: (id: string, url: string) => Promise<NativeResult<boolean>>
+        openSimulator: (id: string) => Promise<NativeResult<boolean>>
+        capture: (id: string) => Promise<NativeResult<string>>
+        stream: (id: string, on: boolean) => void
+        onFrame: (cb: (msg: { id: string; frame?: Uint8Array; mime?: string; error?: string }) => void) => () => void
+        pickApp: () => Promise<string | null>
+      }
     }
   }
   interface WebviewTag extends HTMLElement {
