@@ -2,6 +2,7 @@
   "name": "veewpot",
   "productName": "Veewpot",
   "version": "0.2.0",
+  "license": "MIT",
   "private": true,
   "description": "See your website on every device at once, in sync",
   "main": "electron/main.cjs",
